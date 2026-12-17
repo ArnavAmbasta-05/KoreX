@@ -51,3 +51,6 @@ Desktop.ini
 *.bak
 tmp/
 scratch/
+
+# Local assistant settings
+.claude/
