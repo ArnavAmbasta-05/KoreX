@@ -46,7 +46,7 @@ def _serialize_state(entity: T) -> dict[str, Any]:
             continue
         val = getattr(entity, c.name, None)
         if hasattr(val, "isoformat"):
-            state[c.name] = val.isoformat()
+            state[c.name] = val.isoformat()  # type: ignore[union-attr]
         else:
             state[c.name] = val
     return state
@@ -66,7 +66,7 @@ class DomainRepository(Generic[T]):
         event_id: str | None = None,
     ) -> T | None:
         """Fetch an entity by primary key with optional event tenant check."""
-        pk_column = list(self.model_class.__table__.primary_key.columns)[0]  # noqa: RUF015
+        pk_column = list(self.model_class.__table__.primary_key.columns)[0]  # type: ignore[attr-defined]  # noqa: RUF015
         query = select(self.model_class).where(pk_column == entity_id)
 
         if event_id is not None and hasattr(self.model_class, "event_id"):
@@ -117,7 +117,7 @@ class DomainRepository(Generic[T]):
         self.session.add(entity)
         await self.session.flush()
 
-        pk_column = list(self.model_class.__table__.primary_key.columns)[0]  # noqa: RUF015
+        pk_column = list(self.model_class.__table__.primary_key.columns)[0]  # type: ignore[attr-defined]  # noqa: RUF015
         entity_id = str(getattr(entity, pk_column.name))
 
         # Record audit log

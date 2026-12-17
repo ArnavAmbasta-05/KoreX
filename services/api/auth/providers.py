@@ -93,7 +93,7 @@ class DevLoginProvider:
             "exp": now + timedelta(minutes=exp_mins),
             "iss": "korex-dev",
         }
-        return jwt.encode(payload, _get_secret(), algorithm=_get_algorithm())
+        return jwt.encode(payload, _get_secret(), algorithm=_get_algorithm())  # type: ignore[no-any-return]
 
     async def verify_token(self, token: str) -> AuthUser:
         """Decode and verify a dev JWT, returning an AuthUser."""

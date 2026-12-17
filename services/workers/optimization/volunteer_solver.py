@@ -54,22 +54,22 @@ class VolunteerSolver:
             for req_idx, (s_id, r_name, sk, count, v_id, v_name) in enumerate(requirements):  # noqa: B007
                 # Skill matching constraint
                 if v.skill == sk:
-                    x[(v.staff_id, req_idx)] = model.NewBoolVar(f"x_{v.staff_id}_{req_idx}")
+                    x[(v.staff_id, req_idx)] = model.NewBoolVar(f"x_{v.staff_id}_{req_idx}")  # type: ignore[attr-defined]
                 else:
-                    x[(v.staff_id, req_idx)] = model.NewConstant(0)
+                    x[(v.staff_id, req_idx)] = model.NewConstant(0)  # type: ignore[attr-defined]
 
         # Each requirement must have exactly the required headcount
         for req_idx, (s_id, r_name, sk, count, v_id, v_name) in enumerate(requirements):  # noqa: B007
-            model.Add(sum(x[(v.staff_id, req_idx)] for v in volunteers) == count)
+            model.Add(sum(x[(v.staff_id, req_idx)] for v in volunteers) == count)  # type: ignore[attr-defined]
 
         # Each volunteer can be assigned to at most 1 new requirement
         for v in volunteers:
-            model.Add(sum(x[(v.staff_id, req_idx)] for req_idx in range(len(requirements))) <= 1)
+            model.Add(sum(x[(v.staff_id, req_idx)] for req_idx in range(len(requirements))) <= 1)  # type: ignore[attr-defined]
 
         # Dev was originally on Keynote AV, but is released/off Keynote AV
         # Force Dev off Keynote AV to reflect baseline release
         dev_req_idx = 1  # Keynote AV requirement
-        model.Add(x[("vol_dev", dev_req_idx)] == 0)
+        model.Add(x[("vol_dev", dev_req_idx)] == 0)  # type: ignore[attr-defined]
 
         # Objective:
         # Minimize change distance from baseline:
@@ -95,7 +95,7 @@ class VolunteerSolver:
                     base_cost = 1 + tie_breakers.get((v.staff_id, req_idx), 2)
                 objective_terms.append(x[(v.staff_id, req_idx)] * base_cost)
 
-        model.Minimize(sum(objective_terms))
+        model.Minimize(sum(objective_terms))  # type: ignore[attr-defined]
 
         solver = cp_model.CpSolver()
         solver.parameters.max_time_in_seconds = float(self.config.solver_timeout_seconds)

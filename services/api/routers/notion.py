@@ -267,7 +267,7 @@ async def publish_report_to_notion(
                         if is_page:
                             properties_dict = {"title": [{"type": "text", "text": {"content": event_name}}]}
                         else:
-                            properties_dict = {"Name": {"title": [{"type": "text", "text": {"content": event_name}}]}}
+                            properties_dict = {"Name": {"title": [{"type": "text", "text": {"content": event_name}}]}}  # type: ignore[dict-item]
 
                         children_blocks = [
                             {

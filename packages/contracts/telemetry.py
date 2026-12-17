@@ -18,12 +18,12 @@ from opentelemetry.sdk.trace import TracerProvider
 from opentelemetry.sdk.trace.export import BatchSpanProcessor
 
 try:
-    from opentelemetry.exporter.otlp.proto.grpc.trace_exporter import (  # type: ignore[import-not-found]
+    from opentelemetry.exporter.otlp.proto.grpc.trace_exporter import (
         OTLPSpanExporter,
     )
 except ImportError:
     try:
-        from opentelemetry.exporter.otlp.proto.http.trace_exporter import (  # type: ignore[import-not-found]
+        from opentelemetry.exporter.otlp.proto.http.trace_exporter import (  # type: ignore[assignment]
             OTLPSpanExporter,
         )
     except ImportError:
@@ -31,7 +31,7 @@ except ImportError:
 
 # Prometheus exporter for metrics — exposes /metrics via prometheus_client
 try:
-    from opentelemetry.exporter.prometheus import PrometheusMetricReader  # type: ignore[import-not-found]
+    from opentelemetry.exporter.prometheus import PrometheusMetricReader
 except ImportError:  # pragma: no cover — optional at import time
     PrometheusMetricReader = None  # type: ignore[assignment,misc]
 
@@ -88,8 +88,8 @@ def setup_telemetry(
     trace.set_tracer_provider(tracer_provider)
 
     # --- Metrics ---------------------------------------------------------
-    readers: list[PeriodicExportingMetricReader | PrometheusMetricReader] = []  # type: ignore[type-arg]
+    readers: list[PeriodicExportingMetricReader | PrometheusMetricReader] = []
     if PrometheusMetricReader is not None:
-        readers.append(PrometheusMetricReader())  # type: ignore[no-untyped-call]
-    meter_provider = MeterProvider(resource=resource, metric_readers=readers)  # type: ignore[arg-type]
+        readers.append(PrometheusMetricReader())
+    meter_provider = MeterProvider(resource=resource, metric_readers=readers)
     metrics.set_meter_provider(meter_provider)

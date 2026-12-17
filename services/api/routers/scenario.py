@@ -31,7 +31,7 @@ router = APIRouter(prefix="/api/v1/scenario", tags=["Scenario (golden seed)"])
 # seed; everything here is display-only metadata the engine does not need.
 # ---------------------------------------------------------------------------
 
-_VENUE_PRESENTATION: dict[str, dict] = {
+_VENUE_PRESENTATION: dict[str, dict] = {  # type: ignore[type-arg]
     "ven_main_aud": {
         "campus": "Campus 6 (International)",
         "buildingLabel": "Building A — Convention Wing",
@@ -127,7 +127,7 @@ _RELOCATION: dict[str, str] = {
     "ses_prize_dist": "ven_open_air",
 }
 
-_SESSION_PRESENTATION: dict[str, dict] = {
+_SESSION_PRESENTATION: dict[str, dict] = {  # type: ignore[type-arg]
     "ses_opening": {
         "hostingSociety": "KSAC & KIIT Student Council",
         "category": "Ceremony",
@@ -198,7 +198,7 @@ def _session_name(session_id: str | None) -> str:
 
 
 @router.get("/meta", summary="Scenario event metadata")
-async def get_meta() -> dict:
+async def get_meta() -> dict:  # type: ignore[type-arg]
     return {
         "event_id": seed.EVENT_ID,
         "event_name": seed.EVENT_NAME,
@@ -210,8 +210,8 @@ async def get_meta() -> dict:
 
 
 @router.get("/venues", summary="Venues (engine-authoritative + presentation)")
-async def list_venues() -> list[dict]:
-    out: list[dict] = []
+async def list_venues() -> list[dict]:  # type: ignore[type-arg]
+    out: list[dict] = []  # type: ignore[type-arg]
     for v in seed.VENUES:
         p = _VENUE_PRESENTATION.get(v.venue_id, {})
         out.append(
@@ -240,7 +240,7 @@ async def list_venues() -> list[dict]:
 
 
 @router.get("/sessions", summary="Sessions with solved relocation (Authoritative Live Notion Synchronized)")
-async def list_sessions() -> list[dict]:
+async def list_sessions() -> list[dict]:  # type: ignore[type-arg]
     import os
 
     import httpx
@@ -269,7 +269,7 @@ async def list_sessions() -> list[dict]:
                         if rows_res.status_code == 200:
                             results = rows_res.json().get("results", [])
                             if results:
-                                live_out: list[dict] = []
+                                live_out: list[dict] = []  # type: ignore[type-arg]
                                 # Sort by start time if available
                                 for r in results:
                                     props = r.get("properties", {})
@@ -366,7 +366,7 @@ async def list_sessions() -> list[dict]:
     for sp in seed.SPEAKERS:
         speakers_by_session.setdefault(sp.session_id, []).append(sp)
 
-    out: list[dict] = []
+    out: list[dict] = []  # type: ignore[type-arg]
     for s in seed.SESSIONS:
         p = _SESSION_PRESENTATION.get(s.session_id, {})
         current_venue_id = _RELOCATION.get(s.session_id, s.venue_id)
@@ -413,8 +413,8 @@ async def list_sessions() -> list[dict]:
 
 
 @router.get("/volunteers", summary="Volunteer roster")
-async def list_volunteers() -> list[dict]:
-    out: list[dict] = []
+async def list_volunteers() -> list[dict]:  # type: ignore[type-arg]
+    out: list[dict] = []  # type: ignore[type-arg]
     for i, v in enumerate(seed.VOLUNTEERS):
         if v.status == seed.VolunteerStatus.STANDBY:
             ui_status = "Active Standby"
@@ -439,7 +439,7 @@ async def list_volunteers() -> list[dict]:
 
 
 @router.get("/dependencies", summary="Dependency blast radius from the outage")
-async def list_dependencies() -> list[dict]:
+async def list_dependencies() -> list[dict]:  # type: ignore[type-arg]
     """Blast radius derived deterministically from the seed graph.
 
     Hard hits: sessions/tasks/comms at or referencing the unavailable venue, plus
@@ -447,7 +447,7 @@ async def list_dependencies() -> list[dict]:
     and the volunteer-roster re-evaluation (deferred until relocation is chosen).
     """
     outage = "ven_main_aud"
-    nodes: list[dict] = [
+    nodes: list[dict] = [  # type: ignore[type-arg]
         {
             "id": outage,
             "label": "Main Auditorium (Outage 08:00–23:59)",
@@ -541,7 +541,7 @@ async def list_dependencies() -> list[dict]:
 
 
 @router.get("/overview", summary="Overview KPIs derived from the seed scenario")
-async def get_overview() -> dict:
+async def get_overview() -> dict:  # type: ignore[type-arg]
     impacted = [s for s in seed.SESSIONS if s.venue_id == "ven_main_aud"]
     registrants_at_risk = sum(s.registrants for s in impacted)
     total_volunteers = len(seed.VOLUNTEERS)

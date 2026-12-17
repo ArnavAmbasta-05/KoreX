@@ -71,7 +71,7 @@ class AttendanceCredentialService:
             credential_type=credential_type,
         )
 
-    def verify_token(self, token: str) -> dict:
+    def verify_token(self, token: str) -> dict:  # type: ignore[type-arg]
         """Verify token cryptographic authenticity and expiration."""
         try:
             raw_payload_b64, signature = token.split(".")
@@ -90,4 +90,4 @@ class AttendanceCredentialService:
         if payload.get("exp", 0) < int(time.time()):
             raise ExpiredCredentialTokenError("Credential token has expired")
 
-        return payload
+        return payload  # type: ignore[no-any-return]
