@@ -25,12 +25,19 @@ export default defineConfig({
     rollupOptions: {
       output: {
         // Split heavy vendors into their own chunks for faster first paint.
-        manualChunks: {
-          three: ["three", "@react-three/fiber", "@react-three/drei"],
-          leaflet: ["leaflet", "maplibre-gl"],
-          charts: ["recharts"],
-          motion: ["framer-motion"],
-          vendor: ["react", "react-dom", "react-router-dom", "@tanstack/react-query"],
+        manualChunks(id) {
+          if (!id.includes("node_modules")) return undefined;
+          const groups = {
+            three: ["three", "@react-three/fiber", "@react-three/drei"],
+            leaflet: ["leaflet", "maplibre-gl"],
+            charts: ["recharts"],
+            motion: ["framer-motion"],
+            vendor: ["react", "react-dom", "react-router-dom", "@tanstack/react-query"],
+          };
+          for (const [name, pkgs] of Object.entries(groups)) {
+            if (pkgs.some((pkg) => id.includes(`/node_modules/${pkg}/`))) return name;
+          }
+          return undefined;
         },
       },
     },
