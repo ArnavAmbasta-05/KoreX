@@ -11,9 +11,7 @@ from ai.explainer import (
 )
 from ai.security import (
     MutatingToolRequiresApprovalError,
-    PromptInjectionDetectedError,
     PromptSecurityGuard,
-    UnauthorizedToolExecutionError,
 )
 from ai.tools import ALLOWLISTED_TOOLS
 from packages.domain.seed import load_golden_seed
@@ -26,14 +24,14 @@ def test_ai_eval_golden_outputs_vs_expected_facts():
     seed = load_golden_seed()
     resolver = VenueResolver()
     res = resolver.resolve_disrupted_sessions(seed=seed, unavailable_venue_id="ven_main_aud")
-    
+
     summary_result = explainer.generate_grounded_summary(
         trigger_reason="Ceiling AC leak",
         relocated_sessions=[{"name": a.session_name, "new_venue": a.new_venue_name} for a in res.assignments],
         at_risk_tasks=[{"task_id": "N08", "description": "Stage Setup"}],
         volunteer_changes_count=5,
     )
-    
+
     assert summary_result.label == AI_SUMMARY_LABEL
     assert summary_result.is_ai_generated is True
     assert len(summary_result.grounding_sources) > 0
@@ -42,13 +40,16 @@ def test_ai_eval_golden_outputs_vs_expected_facts():
 def test_ai_eval_hard_constraint_enforcement_and_unsupported_claim_rate():
     """TAD §24.1: Zero-tolerance for unsupported claims or capacity constraint violations in generated explanations."""
     explainer = AIExplainer()
-    
+
     # Valid plan passes
-    assert explainer.validate_plan_hard_constraints(
-        candidate_venue_capacity=600,
-        session_registrants=380,
-        is_venue_available=True,
-    ) is True
+    assert (
+        explainer.validate_plan_hard_constraints(
+            candidate_venue_capacity=600,
+            session_registrants=380,
+            is_venue_available=True,
+        )
+        is True
+    )
 
     # Capacity violation rejected (AI-009)
     with pytest.raises(HardConstraintValidationError):
@@ -73,10 +74,10 @@ def test_ai_eval_tool_allowlist_and_signature_correctness():
         "transport_status_tool",
         "attendance_lookup_tool",
     }
-    
+
     actual_tool_names = {tool.name for tool in ALLOWLISTED_TOOLS}
     assert expected_tool_names.issubset(actual_tool_names)
-    
+
     for tool in ALLOWLISTED_TOOLS:
         assert tool.description is not None
         assert len(tool.description) > 10

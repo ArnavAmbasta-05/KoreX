@@ -11,20 +11,11 @@ Builds edges per TAD §9:
 
 from __future__ import annotations
 
-import uuid
-from typing import Any
-
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from packages.contracts.graph import EdgeType
 from packages.domain.models import (
     DependencyEdge,
-    Notification,
-    Participant,
-    Resource,
-    Session as SessionModel,
-    Task,
-    Venue,
 )
 from packages.domain.seed import GoldenSeed, load_golden_seed
 

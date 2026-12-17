@@ -31,7 +31,7 @@ router = APIRouter(prefix="/api/v1/scenario", tags=["Scenario (golden seed)"])
 # seed; everything here is display-only metadata the engine does not need.
 # ---------------------------------------------------------------------------
 
-_VENUE_PRESENTATION: dict[str, dict] = {
+_VENUE_PRESENTATION: dict[str, dict] = {  # type: ignore[type-arg]
     "ven_main_aud": {
         "campus": "Campus 6 (International)",
         "buildingLabel": "Building A — Convention Wing",
@@ -127,7 +127,7 @@ _RELOCATION: dict[str, str] = {
     "ses_prize_dist": "ven_open_air",
 }
 
-_SESSION_PRESENTATION: dict[str, dict] = {
+_SESSION_PRESENTATION: dict[str, dict] = {  # type: ignore[type-arg]
     "ses_opening": {
         "hostingSociety": "KSAC & KIIT Student Council",
         "category": "Ceremony",
@@ -198,7 +198,7 @@ def _session_name(session_id: str | None) -> str:
 
 
 @router.get("/meta", summary="Scenario event metadata")
-async def get_meta() -> dict:
+async def get_meta() -> dict:  # type: ignore[type-arg]
     return {
         "event_id": seed.EVENT_ID,
         "event_name": seed.EVENT_NAME,
@@ -210,8 +210,8 @@ async def get_meta() -> dict:
 
 
 @router.get("/venues", summary="Venues (engine-authoritative + presentation)")
-async def list_venues() -> list[dict]:
-    out: list[dict] = []
+async def list_venues() -> list[dict]:  # type: ignore[type-arg]
+    out: list[dict] = []  # type: ignore[type-arg]
     for v in seed.VENUES:
         p = _VENUE_PRESENTATION.get(v.venue_id, {})
         out.append(
@@ -240,36 +240,55 @@ async def list_venues() -> list[dict]:
 
 
 @router.get("/sessions", summary="Sessions with solved relocation (Authoritative Live Notion Synchronized)")
-async def list_sessions() -> list[dict]:
+async def list_sessions() -> list[dict]:  # type: ignore[type-arg]
     import os
+
     import httpx
-    
+
     # 1. Try to query live authoritative rows directly from connected Notion Database
     token = os.environ.get("NOTION_API_KEY", "")
     if token:
         try:
-            headers = {"Authorization": f"Bearer {token}", "Notion-Version": "2022-06-28", "Content-Type": "application/json"}
+            headers = {
+                "Authorization": f"Bearer {token}",
+                "Notion-Version": "2022-06-28",
+                "Content-Type": "application/json",
+            }
             async with httpx.AsyncClient(timeout=3.5) as client:
-                search_res = await client.post("https://api.notion.com/v1/search", headers=headers, json={"query": "Master Event Sessions Timeline"})
+                search_res = await client.post(
+                    "https://api.notion.com/v1/search",
+                    headers=headers,
+                    json={"query": "Master Event Sessions Timeline"},
+                )
                 if search_res.status_code == 200:
                     for db in search_res.json().get("results", []):
                         db_id = db.get("id")
-                        rows_res = await client.post(f"https://api.notion.com/v1/databases/{db_id}/query", headers=headers, json={})
+                        rows_res = await client.post(
+                            f"https://api.notion.com/v1/databases/{db_id}/query", headers=headers, json={}
+                        )
                         if rows_res.status_code == 200:
                             results = rows_res.json().get("results", [])
                             if results:
-                                live_out: list[dict] = []
+                                live_out: list[dict] = []  # type: ignore[type-arg]
                                 # Sort by start time if available
                                 for r in results:
                                     props = r.get("properties", {})
                                     title = props.get("Session Title", {}).get("title", [{}])[0].get("plain_text", "")
-                                    venue = props.get("Assigned Venue", {}).get("rich_text", [{}])[0].get("plain_text", "Campus 6 Auditorium")
+                                    venue = (
+                                        props.get("Assigned Venue", {})
+                                        .get("rich_text", [{}])[0]
+                                        .get("plain_text", "Campus 6 Auditorium")
+                                    )
                                     status_val = props.get("Status", {}).get("select", {}).get("name", "SCHEDULED")
                                     pax = props.get("# Expected Registrants", {}).get("number", 0)
-                                    slot = props.get("Time Slot", {}).get("rich_text", [{}])[0].get("plain_text", "10:00 - 11:30")
+                                    slot = (
+                                        props.get("Time Slot", {})
+                                        .get("rich_text", [{}])[0]
+                                        .get("plain_text", "10:00 - 11:30")
+                                    )
                                     track = props.get("Track", {}).get("select", {}).get("name", "Keynote")
                                     row_id = r.get("id")
-                                    
+
                                     # Default pax mapping if 0 in Notion
                                     if not pax:
                                         if "keynote" in title.lower():
@@ -293,32 +312,50 @@ async def list_sessions() -> list[dict]:
                                     elif "autonomous" in title.lower():
                                         speaker_name = "Robotics Lab Panel"
 
-                                    live_out.append({
-                                        "id": row_id,
-                                        "title": title or "Conclave Session",
-                                        "date": "2026-10-15",
-                                        "timeWindow": f"{slot} IST" if "IST" not in slot else slot,
-                                        "hostingSociety": f"{track} Track • KIIT Conclave",
-                                        "speaker": {
-                                            "name": speaker_name,
-                                            "designation": f"{track} Specialist",
-                                            "arrivalGate": "Arrival: Bldg A",
-                                            "vipEscortAssigned": "Assigned via volunteer solver",
-                                        },
-                                        "originalVenue": "Main Auditorium (Campus 6)",
-                                        "currentVenue": venue or "Campus 6 Auditorium",
-                                        "isRelocated": status_val == "RELOCATED" or "Relocated" in venue,
-                                        "registrantCount": pax,
-                                        "hostelDistribution": [
-                                            {"hostelName": "King's Palace KP-6 (Boys)", "count": int(pax * 0.4), "shuttleRoute": "Route 1 (KP-6 -> C6)"},
-                                            {"hostelName": "King's Palace KP-7 (Boys)", "count": int(pax * 0.3), "shuttleRoute": "Route 1 (KP-7 -> C6)"},
-                                            {"hostelName": "Queen's Castle QC-1 (Girls)", "count": int(pax * 0.2), "shuttleRoute": "Route 2 (QC -> C6)"},
-                                            {"hostelName": "Day Scholars / Guests", "count": int(pax * 0.1), "shuttleRoute": "Direct Campus Entry"},
-                                        ],
-                                        "category": track,
-                                        "status": status_val,
-                                        "synced_with_notion": True,
-                                    })
+                                    live_out.append(
+                                        {
+                                            "id": row_id,
+                                            "title": title or "Conclave Session",
+                                            "date": "2026-10-15",
+                                            "timeWindow": f"{slot} IST" if "IST" not in slot else slot,
+                                            "hostingSociety": f"{track} Track • KIIT Conclave",
+                                            "speaker": {
+                                                "name": speaker_name,
+                                                "designation": f"{track} Specialist",
+                                                "arrivalGate": "Arrival: Bldg A",
+                                                "vipEscortAssigned": "Assigned via volunteer solver",
+                                            },
+                                            "originalVenue": "Main Auditorium (Campus 6)",
+                                            "currentVenue": venue or "Campus 6 Auditorium",
+                                            "isRelocated": status_val == "RELOCATED" or "Relocated" in venue,
+                                            "registrantCount": pax,
+                                            "hostelDistribution": [
+                                                {
+                                                    "hostelName": "King's Palace KP-6 (Boys)",
+                                                    "count": int(pax * 0.4),
+                                                    "shuttleRoute": "Route 1 (KP-6 -> C6)",
+                                                },
+                                                {
+                                                    "hostelName": "King's Palace KP-7 (Boys)",
+                                                    "count": int(pax * 0.3),
+                                                    "shuttleRoute": "Route 1 (KP-7 -> C6)",
+                                                },
+                                                {
+                                                    "hostelName": "Queen's Castle QC-1 (Girls)",
+                                                    "count": int(pax * 0.2),
+                                                    "shuttleRoute": "Route 2 (QC -> C6)",
+                                                },
+                                                {
+                                                    "hostelName": "Day Scholars / Guests",
+                                                    "count": int(pax * 0.1),
+                                                    "shuttleRoute": "Direct Campus Entry",
+                                                },
+                                            ],
+                                            "category": track,
+                                            "status": status_val,
+                                            "synced_with_notion": True,
+                                        }
+                                    )
                                 # Return live Notion sessions directly
                                 return live_out
         except Exception:
@@ -329,7 +366,7 @@ async def list_sessions() -> list[dict]:
     for sp in seed.SPEAKERS:
         speakers_by_session.setdefault(sp.session_id, []).append(sp)
 
-    out: list[dict] = []
+    out: list[dict] = []  # type: ignore[type-arg]
     for s in seed.SESSIONS:
         p = _SESSION_PRESENTATION.get(s.session_id, {})
         current_venue_id = _RELOCATION.get(s.session_id, s.venue_id)
@@ -376,8 +413,8 @@ async def list_sessions() -> list[dict]:
 
 
 @router.get("/volunteers", summary="Volunteer roster")
-async def list_volunteers() -> list[dict]:
-    out: list[dict] = []
+async def list_volunteers() -> list[dict]:  # type: ignore[type-arg]
+    out: list[dict] = []  # type: ignore[type-arg]
     for i, v in enumerate(seed.VOLUNTEERS):
         if v.status == seed.VolunteerStatus.STANDBY:
             ui_status = "Active Standby"
@@ -402,7 +439,7 @@ async def list_volunteers() -> list[dict]:
 
 
 @router.get("/dependencies", summary="Dependency blast radius from the outage")
-async def list_dependencies() -> list[dict]:
+async def list_dependencies() -> list[dict]:  # type: ignore[type-arg]
     """Blast radius derived deterministically from the seed graph.
 
     Hard hits: sessions/tasks/comms at or referencing the unavailable venue, plus
@@ -410,7 +447,7 @@ async def list_dependencies() -> list[dict]:
     and the volunteer-roster re-evaluation (deferred until relocation is chosen).
     """
     outage = "ven_main_aud"
-    nodes: list[dict] = [
+    nodes: list[dict] = [  # type: ignore[type-arg]
         {
             "id": outage,
             "label": "Main Auditorium (Outage 08:00–23:59)",
@@ -504,14 +541,12 @@ async def list_dependencies() -> list[dict]:
 
 
 @router.get("/overview", summary="Overview KPIs derived from the seed scenario")
-async def get_overview() -> dict:
+async def get_overview() -> dict:  # type: ignore[type-arg]
     impacted = [s for s in seed.SESSIONS if s.venue_id == "ven_main_aud"]
     registrants_at_risk = sum(s.registrants for s in impacted)
     total_volunteers = len(seed.VOLUNTEERS)
     standby = sum(1 for v in seed.VOLUNTEERS if v.status == seed.VolunteerStatus.STANDBY)
-    assigned_at_outage = sum(
-        1 for v in seed.VOLUNTEERS if v.assigned_venue_id == "ven_main_aud"
-    )
+    assigned_at_outage = sum(1 for v in seed.VOLUNTEERS if v.assigned_venue_id == "ven_main_aud")
     follow_up_tasks = (
         len(impacted)  # re-home each session
         + len([t for t in seed.TASKS if t.venue_id == "ven_main_aud"])  # move tasks

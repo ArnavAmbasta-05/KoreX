@@ -1,5 +1,6 @@
 import os
 from typing import Any
+
 from pydantic import BaseModel, Field
 
 # Exact required label from TAD §10, Golden Fixture [7], and AT-07
@@ -18,6 +19,7 @@ class AIExplanationResult(BaseModel):
 
 class HardConstraintValidationError(Exception):
     """Raised when an AI-generated plan violates deterministic hard constraints."""
+
     pass
 
 
@@ -34,7 +36,11 @@ class AIExplainer:
     ) -> AIExplanationResult:
         """Synthesize concise explanation strictly grounded in deterministic tool facts."""
         sessions_summary = ", ".join(s.get("name", "") for s in relocated_sessions)
-        at_risk_summary = f"{len(at_risk_tasks)} task(s) need attention (e.g. {at_risk_tasks[0].get('task_id', '')} {at_risk_tasks[0].get('description', '')})" if at_risk_tasks else "All tasks have positive slack."
+        at_risk_summary = (
+            f"{len(at_risk_tasks)} task(s) need attention (e.g. {at_risk_tasks[0].get('task_id', '')} {at_risk_tasks[0].get('description', '')})"
+            if at_risk_tasks
+            else "All tasks have positive slack."
+        )
 
         narrative = (
             f"Main Auditorium is out for the day due to: {trigger_reason}. "
@@ -48,6 +54,7 @@ class AIExplainer:
         if use_live_gemini and api_key:
             try:
                 import httpx
+
                 url = f"https://generativelanguage.googleapis.com/v1beta/models/{model_name}:generateContent?key={api_key}"
                 prompt = (
                     f"You are the KoreX KIIT Event Operations AI Supervisor. "
@@ -91,10 +98,9 @@ class AIExplainer:
     ) -> bool:
         """Enforce RULE-01 / AI-009: Reject plans that violate hard capacity or availability."""
         if not is_venue_available:
-            raise HardConstraintValidationError(f"Hard constraint violation: Target venue is unavailable")
+            raise HardConstraintValidationError("Hard constraint violation: Target venue is unavailable")
         if candidate_venue_capacity < session_registrants:
             raise HardConstraintValidationError(
                 f"Hard constraint violation: Target venue capacity {candidate_venue_capacity} < {session_registrants} registrants"
             )
         return True
-

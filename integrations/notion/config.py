@@ -29,7 +29,9 @@ class NotionWorkspaceConfig:
     @property
     def api_token(self) -> str | None:
         """Retrieve token from configured environment variable or fallback."""
-        return os.environ.get(self.token_env_var) or os.environ.get("NOTION_API_KEY") or os.environ.get("NOTION_API_TOKEN")
+        return (
+            os.environ.get(self.token_env_var) or os.environ.get("NOTION_API_KEY") or os.environ.get("NOTION_API_TOKEN")
+        )
 
 
 # Canonical entity types for Notion synchronization
@@ -66,5 +68,3 @@ SANDBOX_NOTION_CONFIG: Final[NotionWorkspaceConfig] = NotionWorkspaceConfig(
 def get_sandbox_notion_config() -> NotionWorkspaceConfig:
     """Return the default sandbox Notion workspace configuration."""
     return SANDBOX_NOTION_CONFIG
-
-

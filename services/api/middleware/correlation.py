@@ -8,13 +8,12 @@ logging and OTel spans can attach it, and echoes it back on the response.
 from __future__ import annotations
 
 import uuid
-from typing import Callable
+from collections.abc import Callable
 
+from opentelemetry import trace
 from starlette.middleware.base import BaseHTTPMiddleware
 from starlette.requests import Request
 from starlette.responses import Response
-
-from opentelemetry import trace
 
 from packages.contracts.correlation import correlation_id_var
 
@@ -25,7 +24,9 @@ class CorrelationIDMiddleware(BaseHTTPMiddleware):
     """Injects and propagates a correlation ID per request."""
 
     async def dispatch(
-        self, request: Request, call_next: Callable[..., Response]  # type: ignore[type-arg]
+        self,
+        request: Request,
+        call_next: Callable[..., Response],  # type: ignore[override]
     ) -> Response:
         # Extract or generate
         cid = request.headers.get(_HEADER) or str(uuid.uuid4())
@@ -39,7 +40,7 @@ class CorrelationIDMiddleware(BaseHTTPMiddleware):
             span.set_attribute("correlation.id", cid)
 
         try:
-            response: Response = await call_next(request)
+            response: Response = await call_next(request)  # type: ignore[misc]
         finally:
             correlation_id_var.reset(token)
 

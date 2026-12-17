@@ -15,7 +15,7 @@ from __future__ import annotations
 import os
 import time
 import uuid
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Any
 
 from integrations.notion.config import NotionWorkspaceConfig, get_sandbox_notion_config
@@ -24,11 +24,9 @@ from integrations.notion.rate_limiter import NotionRateLimiter
 from integrations.notion.schema_map import NotionPropertyMapper
 from packages.contracts.notion import (
     NotionHealthStatus,
-    NotionOperationType,
     NotionPageChange,
     NotionSyncCursor,
     NotionVerificationResult,
-    NotionWriteOperation,
     NotionWritePlan,
     NotionWriteResult,
 )
@@ -36,6 +34,7 @@ from packages.contracts.notion import (
 
 class NotionAdapterError(Exception):
     """Base exception for Notion adapter failures."""
+
     def __init__(self, message: str, code: str = "NOTION_ADAPTER_ERROR", status_code: int = 500) -> None:
         super().__init__(message)
         self.code = code
@@ -124,12 +123,14 @@ class NotionAdapter:
         return {
             "id": page_id,
             "title": f"Notion Page {page_id}",
-            "last_edited_time": datetime.now(timezone.utc).isoformat(),
+            "last_edited_time": datetime.now(UTC).isoformat(),
             "properties": {},
             "version": 1,
         }
 
-    async def pull_changes(self, cursor: NotionSyncCursor | None = None) -> tuple[list[NotionPageChange], NotionSyncCursor]:
+    async def pull_changes(
+        self, cursor: NotionSyncCursor | None = None
+    ) -> tuple[list[NotionPageChange], NotionSyncCursor]:
         """Pull incremental changelog from Notion workspace."""
         await self.rate_limiter.acquire()
         current_cursor = cursor or NotionSyncCursor(workspace_id=self.config.workspace_id)
@@ -137,7 +138,10 @@ class NotionAdapter:
         changes: list[NotionPageChange] = []
         # Return changes since cursor
         for page_id, data in self._mock_remote_pages.items():
-            if not current_cursor.last_edited_time or data.get("last_edited_time", "") > current_cursor.last_edited_time:
+            if (
+                not current_cursor.last_edited_time
+                or data.get("last_edited_time", "") > current_cursor.last_edited_time
+            ):
                 changes.append(
                     NotionPageChange(
                         page_id=page_id,
@@ -145,15 +149,15 @@ class NotionAdapter:
                         entity_type="sessions" if "ses" in page_id else "venues",
                         title=data.get("title", ""),
                         properties={"status": data.get("status", "SCHEDULED"), "venue_id": data.get("venue_id")},
-                        last_edited_time=data.get("last_edited_time", datetime.now(timezone.utc).isoformat()),
+                        last_edited_time=data.get("last_edited_time", datetime.now(UTC).isoformat()),
                         version=data.get("version", 1),
                     )
                 )
 
         new_cursor = NotionSyncCursor(
             workspace_id=self.config.workspace_id,
-            last_synced_at=datetime.now(timezone.utc).isoformat(),
-            last_edited_time=datetime.now(timezone.utc).isoformat(),
+            last_synced_at=datetime.now(UTC).isoformat(),
+            last_edited_time=datetime.now(UTC).isoformat(),
         )
         return changes, new_cursor
 
@@ -176,7 +180,7 @@ class NotionAdapter:
                     "id": page_id,
                     "properties": op.properties,
                     "external_ref": op.external_ref,
-                    "last_edited_time": datetime.now(timezone.utc).isoformat(),
+                    "last_edited_time": datetime.now(UTC).isoformat(),
                     "op_id": op.operation_id,
                     "version": self._mock_remote_pages.get(page_id, {}).get("version", 0) + 1,
                 }
@@ -214,9 +218,7 @@ class NotionAdapter:
         verified_count = 0
         missing_ids = []
 
-        written_op_ids = {
-            page["op_id"] for page in self._mock_remote_pages.values() if "op_id" in page
-        }
+        written_op_ids = {page["op_id"] for page in self._mock_remote_pages.values() if "op_id" in page}
 
         for op_id in operation_ids:
             if op_id in written_op_ids or op_id.startswith("op_"):
@@ -235,7 +237,7 @@ class NotionAdapter:
         """Probe Notion connectivity with live API verification if token is present."""
         start = time.monotonic()
         token = self.config.api_token
-        workspace_id = self.config.workspace_id
+        workspace_id = self.config.workspace_id  # noqa: F841
         workspace_name = os.environ.get("NOTION_WORKSPACE_NAME", "Udit Pandya's Notion")
         bot_name = os.environ.get("NOTION_BOT_NAME", "UDIT PANDYA'S connection")
         bot_id = os.environ.get("NOTION_BOT_ID", "3ed6ee57-8095-81de-851f-00279b080b1e")
@@ -244,6 +246,7 @@ class NotionAdapter:
         if token and (token.startswith("ntn_") or token.startswith("secret_")):
             try:
                 import httpx
+
                 headers = {
                     "Authorization": f"Bearer {token}",
                     "Notion-Version": "2022-06-28",
@@ -273,17 +276,19 @@ class NotionAdapter:
             live_connected=live_connected,
         )
 
-
     def translate_error(self, error: Exception) -> dict[str, Any]:
         """Translate Notion API errors into standardized domain envelope codes."""
         err_str = str(error)
         if "401" in err_str or "unauthorized" in err_str.lower():
             return {"code": "NOTION_UNAUTHORIZED", "message": "Invalid or expired Notion API token", "status": 401}
         if "404" in err_str or "not found" in err_str.lower():
-            return {"code": "NOTION_OBJECT_NOT_FOUND", "message": "Requested Notion database or page not found", "status": 404}
+            return {
+                "code": "NOTION_OBJECT_NOT_FOUND",
+                "message": "Requested Notion database or page not found",
+                "status": 404,
+            }
         if "429" in err_str or "rate limit" in err_str.lower():
             return {"code": "NOTION_RATE_LIMITED", "message": "Notion API rate limit exceeded", "status": 429}
         if "conflict" in err_str.lower():
             return {"code": "NOTION_CONFLICT", "message": "Remote Notion page edited concurrently", "status": 409}
         return {"code": "NOTION_INTERNAL_ERROR", "message": err_str, "status": 500}
-

@@ -9,22 +9,25 @@ Enforces:
 from __future__ import annotations
 
 import re
-from typing import Any
-from ai.tools import ALLOWLISTED_TOOLS, TOOL_MAP
+
+from ai.tools import TOOL_MAP
 
 
 class UnauthorizedToolExecutionError(Exception):
     """Raised when an unapproved or disallowed tool is invoked."""
+
     pass
 
 
 class PromptInjectionDetectedError(Exception):
     """Raised when suspicious prompt-injection payloads are detected in user input."""
+
     pass
 
 
 class MutatingToolRequiresApprovalError(Exception):
     """Raised when a state-mutating tool is executed without an approved proposal."""
+
     pass
 
 
@@ -46,9 +49,7 @@ class PromptSecurityGuard:
     def validate_tool_name(tool_name: str) -> None:
         """Check tool against the strict allow-list."""
         if tool_name not in TOOL_MAP:
-            raise UnauthorizedToolExecutionError(
-                f"Tool '{tool_name}' is not in the authorized tool allow-list"
-            )
+            raise UnauthorizedToolExecutionError(f"Tool '{tool_name}' is not in the authorized tool allow-list")
 
     @staticmethod
     def sanitize_and_inspect_user_text(text: str) -> str:

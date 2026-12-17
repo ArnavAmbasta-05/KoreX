@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-from typing import Any
-
 from packages.contracts.notifications import (
     ChannelType,
     CohortDefinition,
@@ -19,6 +17,7 @@ from services.workers.notifications.stale_detector import StaleCommunicationDete
 
 class MassDispatchRequiresApprovalError(Exception):
     """Raised when attempting mass dispatch without verified human/proposal approval (RULE-03)."""
+
     pass
 
 

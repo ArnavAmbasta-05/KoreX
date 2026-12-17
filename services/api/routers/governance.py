@@ -8,7 +8,7 @@ demonstrable without a database) and every attempt is auditable.
 from __future__ import annotations
 
 import uuid
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from fastapi import APIRouter, Depends, Request
 from pydantic import BaseModel, Field
@@ -39,7 +39,7 @@ _cancellations: list[EventCancellationRecord] = []
 
 
 @router.get("/policy", summary="Describe governance policies")
-async def get_policy() -> dict:
+async def get_policy() -> dict:  # type: ignore[type-arg]
     return {
         "event_cancellation": {
             "rule": "Event cancellation requires super-admin authority.",
@@ -59,7 +59,7 @@ async def cancel_event(
     request: Request,
     event_id: str,
     body: EventCancelRequest,
-    user: AuthUser = Depends(require_super_admin()),
+    user: AuthUser = Depends(require_super_admin()),  # type: ignore[no-untyped-call]
 ) -> ResponseEnvelope[EventCancellationRecord]:
     """Cancel an event. The require_super_admin dependency rejects any non
     super-admin with 403 before this handler runs."""
@@ -69,7 +69,7 @@ async def cancel_event(
         reason=body.reason,
         cancelled_by=user.user_id,
         cancelled_by_role="super_admin",
-        cancelled_at=datetime.now(timezone.utc).isoformat(),
+        cancelled_at=datetime.now(UTC).isoformat(),
     )
     _cancellations.append(record)
     return make_success_envelope(

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import time
+
 import pytest
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -66,7 +67,7 @@ def test_kpi_first_plan_generation_latency():
     """Benchmark: First feasible plan generation <= 15s (TAD §5.1)."""
     resolver = VenueResolver()
     seed = load_golden_seed()
-    
+
     start = time.perf_counter()
     res = resolver.resolve_disrupted_sessions(seed=seed, unavailable_venue_id="ven_main_aud")
     elapsed = time.perf_counter() - start
@@ -78,7 +79,7 @@ def test_kpi_first_plan_generation_latency():
 def test_kpi_audience_build_latency():
     """Benchmark: Target audience build <= 2s for golden cohorts (TAD §23)."""
     notif_svc = NotificationService()
-    
+
     start = time.perf_counter()
     cohorts = notif_svc.get_impacted_cohorts()
     elapsed = time.perf_counter() - start
@@ -96,7 +97,7 @@ def test_kpi_simulation_branch_creation_latency():
         disrupted_venue_id="ven_main_aud",
         disrupted_time_range="14:00:00-18:00:00",
     )
-    
+
     start = time.perf_counter()
     proposal = mgr.create_simulation_branch(
         request=req,

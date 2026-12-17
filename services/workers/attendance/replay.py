@@ -9,6 +9,7 @@ Processes queued offline scans submitted when participant scanners reconnect to 
 from __future__ import annotations
 
 from typing import Any
+
 from packages.contracts.attendance import AttendanceRecord, ScanIngestRequest
 from services.workers.attendance.ingest import ScanIngestService
 

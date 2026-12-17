@@ -4,7 +4,8 @@ from __future__ import annotations
 
 import uuid
 from typing import Any
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+
+from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel, Field
 
 from packages.contracts.auth import AuthUser
@@ -13,10 +14,8 @@ from packages.contracts.crowd import (
     CrowdAlert,
     CrowdZone,
     Gate,
-    RerouteProposal,
 )
 from packages.contracts.envelope import ResponseEnvelope, make_success_envelope
-from services.api.auth.dependencies import get_current_user
 from services.api.auth.rbac import Permission, require_permission
 from services.workers.crowd.service import CrowdSafetyService
 
@@ -28,6 +27,7 @@ _crowd_service = CrowdSafetyService()
 # ---------------------------------------------------------------------------
 # Request Schemas
 # ---------------------------------------------------------------------------
+
 
 class IngestCountRequest(BaseModel):
     zone_id: str = Field(..., description="Zone ID")
@@ -49,6 +49,7 @@ class TriggerAdvisoryRequest(BaseModel):
 # ---------------------------------------------------------------------------
 # Endpoints
 # ---------------------------------------------------------------------------
+
 
 @router.get(
     "/zones",

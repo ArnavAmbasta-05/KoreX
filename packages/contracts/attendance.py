@@ -3,9 +3,9 @@
 from __future__ import annotations
 
 import uuid
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from enum import StrEnum
-from typing import Any
+
 from pydantic import BaseModel, Field
 
 
@@ -16,6 +16,7 @@ class CredentialType(StrEnum):
 
 class AttendanceCredential(BaseModel):
     """Cryptographically signed opaque participant credential token."""
+
     credential_id: str = Field(default_factory=lambda: f"cred_{uuid.uuid4().hex[:8]}")
     token: str  # Signed JWT or HMAC-SHA256 opaque string
     event_id: str
@@ -27,17 +28,19 @@ class AttendanceCredential(BaseModel):
 
 class ScanIngestRequest(BaseModel):
     """Scan event ingested from mobile PWA or scanner."""
+
     scan_id: str = Field(default_factory=lambda: f"scn_{uuid.uuid4().hex[:8]}")
     token: str
     session_id: str
     venue_id: str
     scanner_id: str = "scanner_gate_01"
-    timestamp: str = Field(default_factory=lambda: datetime.now(timezone.utc).isoformat())
+    timestamp: str = Field(default_factory=lambda: datetime.now(UTC).isoformat())
     idempotency_key: str | None = None
 
 
 class AttendanceRecord(BaseModel):
     """Verified persistent attendance record (RULE-07)."""
+
     attendance_id: str = Field(default_factory=lambda: f"att_{uuid.uuid4().hex[:8]}")
     event_id: str
     session_id: str
@@ -50,6 +53,7 @@ class AttendanceRecord(BaseModel):
 
 class SessionOccupancySignal(BaseModel):
     """Privacy-preserving occupancy feed exposed to crowd control without PII (ATT-007, AT-05)."""
+
     session_id: str
     venue_id: str
     venue_name: str
@@ -57,11 +61,12 @@ class SessionOccupancySignal(BaseModel):
     current_headcount: int
     occupancy_ratio: float  # headcount / capacity
     status: str  # NORMAL, NEAR_CAPACITY, SURGE_CAPACITY
-    last_updated: str = Field(default_factory=lambda: datetime.now(timezone.utc).isoformat())
+    last_updated: str = Field(default_factory=lambda: datetime.now(UTC).isoformat())
 
 
 class ParticipantRegistrationRecord(BaseModel):
     """Participant registration & check-in record for Excel export & attendance marking."""
+
     record_id: str = Field(default_factory=lambda: f"rec_{uuid.uuid4().hex[:8]}")
     event_id: str = "evt_kbc2026"
     full_name: str
@@ -73,7 +78,7 @@ class ParticipantRegistrationRecord(BaseModel):
     session_name: str
     venue_id: str
     venue_name: str
-    check_in_time: str = Field(default_factory=lambda: datetime.now(timezone.utc).isoformat())
+    check_in_time: str = Field(default_factory=lambda: datetime.now(UTC).isoformat())
     check_in_time_ist: str = ""
     status: str = "CONFIRMED_PRESENT"
     qr_token: str = ""
@@ -82,6 +87,7 @@ class ParticipantRegistrationRecord(BaseModel):
 
 class ParticipantCheckInRequest(BaseModel):
     """Payload submitted when scanning QR and filling check-in form."""
+
     full_name: str
     roll_no: str
     email: str
@@ -97,6 +103,7 @@ class ParticipantCheckInRequest(BaseModel):
 
 class ReconciliationReport(BaseModel):
     """Report comparing registered roster vs actual verified scans (ATT-005)."""
+
     session_id: str
     session_name: str
     total_registered: int
@@ -104,4 +111,4 @@ class ReconciliationReport(BaseModel):
     no_shows_count: int
     late_arrivals_count: int
     reconciliation_ratio: float
-    generated_at: str = Field(default_factory=lambda: datetime.now(timezone.utc).isoformat())
+    generated_at: str = Field(default_factory=lambda: datetime.now(UTC).isoformat())

@@ -19,7 +19,6 @@ from dataclasses import dataclass, field
 from enum import Enum
 from typing import Final
 
-
 # ---------------------------------------------------------------------------
 # Constants
 # ---------------------------------------------------------------------------
@@ -33,6 +32,7 @@ EVENT_TIMEZONE: Final[str] = "Asia/Kolkata"
 # ---------------------------------------------------------------------------
 # Enums
 # ---------------------------------------------------------------------------
+
 
 class VenueType(str, Enum):
     INDOOR = "indoor"
@@ -63,6 +63,7 @@ class CommChannel(str, Enum):
 # ---------------------------------------------------------------------------
 # Dataclasses
 # ---------------------------------------------------------------------------
+
 
 @dataclass(frozen=True)
 class Venue:
@@ -521,6 +522,7 @@ PUBLIC_COMMS: list[PublicComm] = [
 # ---------------------------------------------------------------------------
 # Aggregate: full seed for golden scenario
 # ---------------------------------------------------------------------------
+
 
 @dataclass(frozen=True)
 class GoldenSeed:

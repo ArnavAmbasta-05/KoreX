@@ -3,9 +3,9 @@
 from __future__ import annotations
 
 import uuid
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from enum import StrEnum
-from typing import Any
+
 from pydantic import BaseModel, Field
 
 
@@ -25,17 +25,19 @@ class DeliveryStatus(StrEnum):
 
 class CohortDefinition(BaseModel):
     """Audience cohort derived from affected sessions, venues, routes, or roles."""
+
     cohort_id: str = Field(default_factory=lambda: f"coh_{uuid.uuid4().hex[:8]}")
     name: str
     target_entity_type: str  # session, venue, transport_route, volunteer_role
     target_entity_id: str
     recipient_count: int
     participant_ids: list[str] = Field(default_factory=list)
-    created_at: str = Field(default_factory=lambda: datetime.now(timezone.utc).isoformat())
+    created_at: str = Field(default_factory=lambda: datetime.now(UTC).isoformat())
 
 
 class GroundedMessageDraft(BaseModel):
     """Message draft containing only approved facts (COM-003, RULE-02)."""
+
     draft_id: str = Field(default_factory=lambda: f"drf_{uuid.uuid4().hex[:8]}")
     cohort_id: str
     session_name: str
@@ -48,11 +50,12 @@ class GroundedMessageDraft(BaseModel):
     ai_label: str = "AI-GENERATED, unverified narrative; facts above are the source of truth"
     approved: bool = False
     approved_by: str | None = None
-    created_at: str = Field(default_factory=lambda: datetime.now(timezone.utc).isoformat())
+    created_at: str = Field(default_factory=lambda: datetime.now(UTC).isoformat())
 
 
 class DispatchRecord(BaseModel):
     """Record of a dispatched notification across channels."""
+
     dispatch_id: str = Field(default_factory=lambda: f"dsp_{uuid.uuid4().hex[:8]}")
     draft_id: str
     cohort_id: str
@@ -67,6 +70,7 @@ class DispatchRecord(BaseModel):
 
 class StaleCommunicationItem(BaseModel):
     """Public communication or signage referencing superseded facts (COM-007)."""
+
     item_id: str = Field(default_factory=lambda: f"stale_{uuid.uuid4().hex[:8]}")
     channel_or_location: str  # Instagram, Gate 1 Digital Board, Gate 3 Printed Sign
     superseded_entity: str  # "Main Auditorium", "Opening Ceremony"
@@ -74,4 +78,4 @@ class StaleCommunicationItem(BaseModel):
     message_snippet: str
     risk_severity: str = "HIGH"  # HIGH, MEDIUM, LOW
     action_recommended: str
-    flagged_at: str = Field(default_factory=lambda: datetime.now(timezone.utc).isoformat())
+    flagged_at: str = Field(default_factory=lambda: datetime.now(UTC).isoformat())

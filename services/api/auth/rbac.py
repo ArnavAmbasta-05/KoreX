@@ -23,6 +23,7 @@ logger = logging.getLogger(__name__)
 # Roles (BRD section 6)
 # ---------------------------------------------------------------------------
 
+
 class Role(StrEnum):
     SUPER_ADMIN = "super_admin"
     EVENT_COMMANDER = "event_commander"
@@ -40,6 +41,7 @@ class Role(StrEnum):
 # ---------------------------------------------------------------------------
 # Permissions
 # ---------------------------------------------------------------------------
+
 
 class Permission(StrEnum):
     # Venue / infrastructure
@@ -93,93 +95,130 @@ _ALL_PERMISSIONS: frozenset[str] = frozenset(p.value for p in Permission)
 
 ROLE_PERMISSIONS: dict[str, frozenset[str]] = {
     Role.SUPER_ADMIN: _ALL_PERMISSIONS,
-
-    Role.EVENT_COMMANDER: frozenset({
-        Permission.VENUE_READ, Permission.VENUE_WRITE,
-        Permission.SESSION_READ, Permission.SESSION_WRITE,
-        Permission.PROPOSAL_READ, Permission.PROPOSAL_APPROVE, Permission.PROPOSAL_REJECT,
-        Permission.NOTIFICATION_READ, Permission.NOTIFICATION_SEND,
-        Permission.ATTENDANCE_READ,
-        Permission.TRANSPORT_READ,
-        Permission.CROWD_READ, Permission.CROWD_WRITE,
-        Permission.VOLUNTEER_READ, Permission.VOLUNTEER_WRITE,
-        Permission.MARKETING_READ,
-        Permission.ADMIN_AUDIT,
-    }),
-
-    Role.OPS_LEAD: frozenset({
-        Permission.VENUE_READ, Permission.VENUE_WRITE,
-        Permission.SESSION_READ, Permission.SESSION_WRITE,
-        Permission.PROPOSAL_READ, Permission.PROPOSAL_APPROVE, Permission.PROPOSAL_REJECT,
-        Permission.NOTIFICATION_READ, Permission.NOTIFICATION_SEND,
-        Permission.ATTENDANCE_READ,
-        Permission.TRANSPORT_READ,
-        Permission.CROWD_READ,
-        Permission.VOLUNTEER_READ,
-    }),
-
-    Role.TECH_LEAD: frozenset({
-        Permission.VENUE_READ, Permission.VENUE_WRITE,
-        Permission.SESSION_READ, Permission.SESSION_WRITE,
-        Permission.PROPOSAL_READ,
-        Permission.NOTIFICATION_READ,
-        Permission.ADMIN_AUDIT,
-    }),
-
-    Role.VOLUNTEER_COORDINATOR: frozenset({
-        Permission.VENUE_READ,
-        Permission.SESSION_READ,
-        Permission.VOLUNTEER_READ, Permission.VOLUNTEER_WRITE,
-        Permission.NOTIFICATION_READ, Permission.NOTIFICATION_SEND,
-        Permission.ATTENDANCE_READ,
-    }),
-
-    Role.REGISTRATION_LEAD: frozenset({
-        Permission.VENUE_READ,
-        Permission.SESSION_READ,
-        Permission.ATTENDANCE_READ, Permission.ATTENDANCE_SCAN,
-        Permission.NOTIFICATION_READ, Permission.NOTIFICATION_SEND,
-    }),
-
-    Role.MARKETING_LEAD: frozenset({
-        Permission.VENUE_READ,
-        Permission.SESSION_READ,
-        Permission.NOTIFICATION_READ, Permission.NOTIFICATION_SEND,
-        Permission.MARKETING_READ, Permission.MARKETING_WRITE,
-    }),
-
-    Role.STAGE_MANAGER: frozenset({
-        Permission.VENUE_READ, Permission.VENUE_WRITE,
-        Permission.SESSION_READ, Permission.SESSION_WRITE,
-        Permission.NOTIFICATION_READ,
-        Permission.CROWD_READ,
-    }),
-
-    Role.TRANSPORT_COORDINATOR: frozenset({
-        Permission.VENUE_READ,
-        Permission.TRANSPORT_READ, Permission.TRANSPORT_WRITE,
-        Permission.NOTIFICATION_READ, Permission.NOTIFICATION_SEND,
-    }),
-
-    Role.SECURITY_LEAD: frozenset({
-        Permission.VENUE_READ,
-        Permission.CROWD_READ, Permission.CROWD_WRITE,
-        Permission.ATTENDANCE_READ,
-        Permission.NOTIFICATION_READ, Permission.NOTIFICATION_SEND,
-        Permission.TRANSPORT_READ,
-    }),
-
-    Role.VOLUNTEER: frozenset({
-        Permission.VENUE_READ,
-        Permission.SESSION_READ,
-        Permission.ATTENDANCE_SCAN,
-    }),
+    Role.EVENT_COMMANDER: frozenset(
+        {
+            Permission.VENUE_READ,
+            Permission.VENUE_WRITE,
+            Permission.SESSION_READ,
+            Permission.SESSION_WRITE,
+            Permission.PROPOSAL_READ,
+            Permission.PROPOSAL_APPROVE,
+            Permission.PROPOSAL_REJECT,
+            Permission.NOTIFICATION_READ,
+            Permission.NOTIFICATION_SEND,
+            Permission.ATTENDANCE_READ,
+            Permission.TRANSPORT_READ,
+            Permission.CROWD_READ,
+            Permission.CROWD_WRITE,
+            Permission.VOLUNTEER_READ,
+            Permission.VOLUNTEER_WRITE,
+            Permission.MARKETING_READ,
+            Permission.ADMIN_AUDIT,
+        }
+    ),
+    Role.OPS_LEAD: frozenset(
+        {
+            Permission.VENUE_READ,
+            Permission.VENUE_WRITE,
+            Permission.SESSION_READ,
+            Permission.SESSION_WRITE,
+            Permission.PROPOSAL_READ,
+            Permission.PROPOSAL_APPROVE,
+            Permission.PROPOSAL_REJECT,
+            Permission.NOTIFICATION_READ,
+            Permission.NOTIFICATION_SEND,
+            Permission.ATTENDANCE_READ,
+            Permission.TRANSPORT_READ,
+            Permission.CROWD_READ,
+            Permission.VOLUNTEER_READ,
+        }
+    ),
+    Role.TECH_LEAD: frozenset(
+        {
+            Permission.VENUE_READ,
+            Permission.VENUE_WRITE,
+            Permission.SESSION_READ,
+            Permission.SESSION_WRITE,
+            Permission.PROPOSAL_READ,
+            Permission.NOTIFICATION_READ,
+            Permission.ADMIN_AUDIT,
+        }
+    ),
+    Role.VOLUNTEER_COORDINATOR: frozenset(
+        {
+            Permission.VENUE_READ,
+            Permission.SESSION_READ,
+            Permission.VOLUNTEER_READ,
+            Permission.VOLUNTEER_WRITE,
+            Permission.NOTIFICATION_READ,
+            Permission.NOTIFICATION_SEND,
+            Permission.ATTENDANCE_READ,
+        }
+    ),
+    Role.REGISTRATION_LEAD: frozenset(
+        {
+            Permission.VENUE_READ,
+            Permission.SESSION_READ,
+            Permission.ATTENDANCE_READ,
+            Permission.ATTENDANCE_SCAN,
+            Permission.NOTIFICATION_READ,
+            Permission.NOTIFICATION_SEND,
+        }
+    ),
+    Role.MARKETING_LEAD: frozenset(
+        {
+            Permission.VENUE_READ,
+            Permission.SESSION_READ,
+            Permission.NOTIFICATION_READ,
+            Permission.NOTIFICATION_SEND,
+            Permission.MARKETING_READ,
+            Permission.MARKETING_WRITE,
+        }
+    ),
+    Role.STAGE_MANAGER: frozenset(
+        {
+            Permission.VENUE_READ,
+            Permission.VENUE_WRITE,
+            Permission.SESSION_READ,
+            Permission.SESSION_WRITE,
+            Permission.NOTIFICATION_READ,
+            Permission.CROWD_READ,
+        }
+    ),
+    Role.TRANSPORT_COORDINATOR: frozenset(
+        {
+            Permission.VENUE_READ,
+            Permission.TRANSPORT_READ,
+            Permission.TRANSPORT_WRITE,
+            Permission.NOTIFICATION_READ,
+            Permission.NOTIFICATION_SEND,
+        }
+    ),
+    Role.SECURITY_LEAD: frozenset(
+        {
+            Permission.VENUE_READ,
+            Permission.CROWD_READ,
+            Permission.CROWD_WRITE,
+            Permission.ATTENDANCE_READ,
+            Permission.NOTIFICATION_READ,
+            Permission.NOTIFICATION_SEND,
+            Permission.TRANSPORT_READ,
+        }
+    ),
+    Role.VOLUNTEER: frozenset(
+        {
+            Permission.VENUE_READ,
+            Permission.SESSION_READ,
+            Permission.ATTENDANCE_SCAN,
+        }
+    ),
 }
 
 
 # ---------------------------------------------------------------------------
 # Policy engine helpers
 # ---------------------------------------------------------------------------
+
 
 def has_permission(user: AuthUser, permission: str) -> bool:
     """Check whether a user holds a given permission via any of their roles.
@@ -212,7 +251,8 @@ def check_event_scope(user: AuthUser, resource_event_id: str | None) -> bool:
 # FastAPI dependency factory
 # ---------------------------------------------------------------------------
 
-def require_permission(
+
+def require_permission(  # type: ignore[no-untyped-def]
     permission: str,
     resource_event_id: str | None = None,
 ):
@@ -273,7 +313,7 @@ def require_permission(
     return _check
 
 
-def require_super_admin():
+def require_super_admin():  # type: ignore[no-untyped-def]
     """FastAPI dependency: allow ONLY super_admin.
 
     Used for destructive, event-wide actions such as cancelling an event, which
