@@ -1,8 +1,6 @@
-import React, { useState, useEffect, Suspense } from "react";
+import React, { useState, useEffect } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { motion, AnimatePresence } from "framer-motion";
-import { NavSection } from "./components/Sidebar";
-import { OrbitalRail } from "./components/OrbitalRail";
+import { NavSection, Sidebar } from "./components/Sidebar";
 import { Header } from "./components/Header";
 import { OverviewView } from "./components/OverviewView";
 import { VenuesView } from "./components/VenuesView";
@@ -19,13 +17,6 @@ import { ChangeProposal } from "./types";
 import { getRole } from "./lib/roles";
 import { loadAuthedRole, persistAuthedRole } from "./lib/mockAuth";
 import { getApiUrl } from "./lib/api";
-
-// WebGL field is heavy (three.js) — load it lazily so it never blocks first paint.
-const CommandBackground = React.lazy(() =>
-  import("./components/three/CommandBackground").then((m) => ({
-    default: m.CommandBackground,
-  }))
-);
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -83,6 +74,7 @@ export function MainSaaSApp() {
   const [actionMessage, setActionMessage] = useState<string | null>(null);
 
   const role = getRole(currentRole);
+  const [navCollapsed, setNavCollapsed] = useState(false);
 
   const handleLogin = (roleId: string) => {
     setAuthedRole(roleId);
@@ -163,8 +155,8 @@ export function MainSaaSApp() {
         const writes = json.data?.external_writes?.length ?? json.data?.write_count;
         setActionMessage(
           writes != null
-            ? `Plan approved — ${writes} atomic writes committed to operational state & Notion.`
-            : "Plan approved and committed to operational state & Notion."
+            ? `Plan approved. ${writes} changes written to the live plan and Notion.`
+            : "Plan approved and written to the live plan and Notion."
         );
       } else {
         const err = await resp.json().catch(() => ({}));
@@ -173,7 +165,7 @@ export function MainSaaSApp() {
     } catch (err) {
       // Do NOT fabricate a success state when the backend is unreachable — report it.
       setActionMessage(
-        "Approval could not be committed — the operations API is unreachable. No writes were made."
+        "Approval was not saved because the operations API is unreachable. Nothing was changed."
       );
     } finally {
       setIsActionLoading(false);
@@ -196,25 +188,18 @@ export function MainSaaSApp() {
       if (resp.ok) {
         const json = await resp.json();
         setProposal(json.data);
-        setActionMessage(`Proposal rejected with 0 operational writes: "${reason}"`);
+        setActionMessage(`Plan rejected. Nothing was changed. Reason: "${reason}"`);
       } else {
         const err = await resp.json().catch(() => ({}));
         setActionMessage(`Rejection failed: ${err.message || `HTTP ${resp.status}`}`);
       }
     } catch (err) {
       setActionMessage(
-        "Rejection could not be recorded — the operations API is unreachable."
+        "Rejection was not recorded because the operations API is unreachable."
       );
     } finally {
       setIsActionLoading(false);
     }
-  };
-
-  const pageTransition = {
-    initial: { opacity: 0, y: 18 },
-    animate: { opacity: 1, y: 0 },
-    exit: { opacity: 0, y: -12 },
-    transition: { duration: 0.4, ease: [0.16, 1, 0.3, 1] as const },
   };
 
   // Public Features page — reachable with or without a session.
@@ -235,7 +220,7 @@ export function MainSaaSApp() {
 
   return (
     <div
-      className="relative flex h-screen w-screen overflow-hidden text-slate-100 font-sans"
+      className="relative flex h-screen w-screen overflow-hidden bg-ink-950 text-ink-200 font-sans"
       style={
         {
           "--role-accent": role.accent[0],
@@ -243,16 +228,14 @@ export function MainSaaSApp() {
         } as React.CSSProperties
       }
     >
-      <Suspense fallback={null}>
-        <CommandBackground accent={role.accent} />
-      </Suspense>
-
-      <OrbitalRail
+      <Sidebar
         activeSection={activeSection}
         onSectionChange={setActiveSection}
         hasActiveBranch={Boolean(proposal && proposal.status === "branch_only")}
         incidentCount={1}
         currentRole={currentRole}
+        collapsed={navCollapsed}
+        onToggleCollapse={() => setNavCollapsed((v) => !v)}
       />
 
       <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
@@ -268,38 +251,37 @@ export function MainSaaSApp() {
         />
 
         <main className="flex-1 overflow-y-auto overflow-x-hidden">
-          <div className="w-full max-w-[1800px] mx-auto px-6 md:px-9 xl:px-12 pb-16 pt-2 md:pt-4">
-            <AnimatePresence mode="wait">
-              <motion.div key={activeSection + currentRole} {...pageTransition}>
-                {activeSection === "overview" && (
-                  <OverviewView
-                    proposal={proposal}
-                    onNavigate={setActiveSection}
-                    onSimulate={runSimulation}
-                    isSimulating={isSimulating}
-                    currentRole={currentRole}
-                  />
-                )}
-                {activeSection === "venues" && <VenuesView />}
-                {activeSection === "schedule" && <ScheduleView />}
-                {activeSection === "dependencies" && <DependencyGraphView />}
-                {activeSection === "simulation" && (
-                  <SimulationStudioView
-                    proposal={proposal}
-                    onSimulate={runSimulation}
-                    onApprove={handleApprove}
-                    onReject={handleReject}
-                    isSimulating={isSimulating}
-                    isActionLoading={isActionLoading}
-                    actionMessage={actionMessage}
-                  />
-                )}
-                {activeSection === "map" && <CampusMapView />}
-                {activeSection === "volunteers" && <VolunteersView />}
-                {activeSection === "notion-ai" && <NotionAiCenterView />}
-                {activeSection === "participant" && <ParticipantPortalView />}
-              </motion.div>
-            </AnimatePresence>
+          <div
+            key={activeSection + currentRole}
+            className="w-full max-w-[1600px] mx-auto px-5 md:px-8 xl:px-10 pt-6 pb-16"
+          >
+            {activeSection === "overview" && (
+              <OverviewView
+                proposal={proposal}
+                onNavigate={setActiveSection}
+                onSimulate={runSimulation}
+                isSimulating={isSimulating}
+                currentRole={currentRole}
+              />
+            )}
+            {activeSection === "venues" && <VenuesView />}
+            {activeSection === "schedule" && <ScheduleView />}
+            {activeSection === "dependencies" && <DependencyGraphView />}
+            {activeSection === "simulation" && (
+              <SimulationStudioView
+                proposal={proposal}
+                onSimulate={runSimulation}
+                onApprove={handleApprove}
+                onReject={handleReject}
+                isSimulating={isSimulating}
+                isActionLoading={isActionLoading}
+                actionMessage={actionMessage}
+              />
+            )}
+            {activeSection === "map" && <CampusMapView />}
+            {activeSection === "volunteers" && <VolunteersView />}
+            {activeSection === "notion-ai" && <NotionAiCenterView />}
+            {activeSection === "participant" && <ParticipantPortalView />}
           </div>
         </main>
       </div>

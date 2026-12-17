@@ -1,338 +1,198 @@
-import React, { Suspense } from "react";
-import { motion } from "framer-motion";
-import {
-  ShieldCheck,
-  ShieldAlert,
-  Bot,
-  Lock,
-  GitBranch,
-  Share2,
-  Cpu,
-  MapPin,
-  CloudRain,
-  Send,
-  QrCode,
-  Database,
-  ClipboardCheck,
-  Users,
-  ArrowRight,
-  Sparkles,
-  CheckCircle2,
-  Radio,
-} from "lucide-react";
-
-// Reuse the live interactive dot-field background.
-const DotField = React.lazy(() =>
-  import("./three/DotField").then((m) => ({ default: m.DotField }))
-);
+import React from "react";
+import { ArrowRight } from "lucide-react";
+import { CampusPlan, ImpactRings, ShuttleLine, SyncDiagram, PassCard } from "./illustrations";
 
 interface FeaturesViewProps {
   authed: boolean;
   onEnter: () => void;
 }
 
-const ACCENT: [string, string] = ["#22d3ee", "#6366f1"];
+/* The product page. One story, told in the order an operator lives it:
+ * something breaks, you see what it touches, you get a plan, you approve it,
+ * people are told. Each step has its own drawing. */
 
-interface Feature {
-  icon: React.ElementType;
+const STEPS: Array<{
   title: string;
-  desc: string;
-  tone: string;
-  badge?: string;
-}
-
-interface Group {
-  kicker: string;
-  title: string;
-  blurb: string;
-  features: Feature[];
-}
-
-const GROUPS: Group[] = [
+  body: string;
+  figure: React.ReactNode;
+  caption: string;
+}> = [
   {
-    kicker: "AI you can trust",
-    title: "A copilot with guardrails",
-    blurb:
-      "KoreX's AI helps you plan and explain — but it can never go rogue, leak secrets, or act on its own.",
-    features: [
-      {
-        icon: ShieldAlert,
-        title: "Anti-jailbreak AI guard",
-        desc: "Every message is screened before it reaches the AI. Attempts to override its rules, extract secrets, or break out are blocked instantly and logged.",
-        tone: "#fb7185",
-        badge: "New",
-      },
-      {
-        icon: Bot,
-        title: "Grounded & clearly labelled",
-        desc: "AI answers are tagged “AI-generated, unverified” and cite their sources, so you always know what's a fact versus a suggestion.",
-        tone: "#22d3ee",
-      },
-      {
-        icon: ClipboardCheck,
-        title: "Human approval required",
-        desc: "The AI drafts plans; it never commits changes. A person reviews and approves every action before anything happens.",
-        tone: "#34d399",
-      },
-    ],
+    title: "See everything the problem touches",
+    body:
+      "Mark a venue as closed and KoreX follows every link out from it: the sessions held there, the attendees and speakers booked into them, the AV and stage tasks, and the volunteers on shift. Items that need action now are kept apart from those that can wait.",
+    figure: <ImpactRings className="w-full max-w-sm h-auto mx-auto" />,
+    caption: "The closed venue at the centre, with sessions, people and tasks around it.",
   },
   {
-    kicker: "Governance & security",
-    title: "The right people, the right powers",
-    blurb: "Sensitive actions are locked down. Everything important is recorded.",
-    features: [
-      {
-        icon: Lock,
-        title: "Super-admin-only event cancellation",
-        desc: "No one can cancel an event without super-admin authority. Every attempt is checked and every cancellation is written to an audit ledger.",
-        tone: "#a855f7",
-        badge: "New",
-      },
-      {
-        icon: ShieldCheck,
-        title: "Role-based command center",
-        desc: "Eight operational personas — from Event Commander to Transport Lead — each see only the tools and data their job needs.",
-        tone: "#818cf8",
-      },
-      {
-        icon: ClipboardCheck,
-        title: "Full audit trail",
-        desc: "Who did what, when. Approvals, cancellations and overrides are all traceable with correlation IDs.",
-        tone: "#2dd4bf",
-      },
-    ],
+    title: "Get a recovery plan you can check",
+    body:
+      "Planners find a new venue for each session, keeping to capacity, timing and accessibility, and move as few volunteers as possible. You see where each session goes, how far people walk, and which deadlines get tight.",
+    figure: <ShuttleLine className="w-full h-auto" />,
+    caption: "The shuttle loop between the hostels and the replacement venues.",
   },
   {
-    kicker: "For participants",
-    title: "Everyone knows where to be",
-    blurb: "Attendees get exactly what they need, on the channels they use.",
-    features: [
-      {
-        icon: Send,
-        title: "Personal itinerary to every participant",
-        desc: "Each registered attendee receives their event details, venue and timings — plus their transport plan: shuttle route, pickup point and pickup time.",
-        tone: "#fbbf24",
-        badge: "New",
-      },
-      {
-        icon: QrCode,
-        title: "QR attendance, even offline",
-        desc: "Fast QR check-in at the gates with a resilient offline queue that syncs automatically when the network returns.",
-        tone: "#22d3ee",
-      },
-      {
-        icon: Radio,
-        title: "Instant change notices",
-        desc: "When a venue or time changes, affected participants are notified right away — no stale printed boards or missed updates.",
-        tone: "#34d399",
-      },
-    ],
+    title: "Nothing changes until a person approves it",
+    body:
+      "The plan is a draft. When you approve it, KoreX writes the changes to the team's Notion workspace in one batch, retries anything that fails, and keeps a record of who approved what.",
+    figure: <SyncDiagram className="w-full h-auto" />,
+    caption: "An approved plan is written to the Notion databases.",
   },
   {
-    kicker: "Operations intelligence",
-    title: "See the ripple before it hits",
-    blurb: "When one thing changes, KoreX shows everything it touches — and fixes it.",
-    features: [
-      {
-        icon: Share2,
-        title: "Dependency blast-radius",
-        desc: "Change a venue and instantly see every impacted session, task, volunteer and communication — hard hits and deferred ripples.",
-        tone: "#f472b6",
-      },
-      {
-        icon: Cpu,
-        title: "Constraint solvers",
-        desc: "Re-home sessions and re-balance volunteers automatically, respecting capacity, timing and skills — with zero clashes.",
-        tone: "#818cf8",
-      },
-      {
-        icon: GitBranch,
-        title: "What-if simulation studio",
-        desc: "Test a schedule or venue change safely in a branch, review the diff, then approve it into the live plan.",
-        tone: "#a855f7",
-      },
-      {
-        icon: MapPin,
-        title: "Live campus digital twin",
-        desc: "A real map of venues, gates, corridors and shuttles with real KIIT coordinates and walking/transit distances.",
-        tone: "#2dd4bf",
-      },
-      {
-        icon: CloudRain,
-        title: "Weather resilience",
-        desc: "Live weather for the campus triggers contingency plans for outdoor venues before the rain arrives.",
-        tone: "#38bdf8",
-      },
-      {
-        icon: Database,
-        title: "Live Notion knowledge layer",
-        desc: "Operational records and post-event knowledge sync to Notion, with safe retries and a dead-letter queue so nothing is lost.",
-        tone: "#22d3ee",
-      },
-    ],
+    title: "Attendees are told where to go",
+    body:
+      "Everyone affected gets the new venue, time and shuttle on their phone. Passes still scan at the door when the network drops, and catch up once it is back.",
+    figure: <PassCard className="w-full max-w-[260px] h-auto mx-auto" />,
+    caption: "A participant's pass with the moved session.",
   },
 ];
 
-const STATS = [
-  { v: "8", l: "operational personas" },
-  { v: "Live", l: "Notion · Gemini · CARTO · weather" },
-  { v: "0", l: "AI auto-commits — approval always" },
-  { v: "100%", l: "actions audited" },
+const SAFEGUARDS: Array<[string, string]> = [
+  [
+    "The AI only drafts",
+    "It writes summaries and suggests plans. It cannot approve or change anything on its own.",
+  ],
+  [
+    "Answers say where they come from",
+    "Every AI answer is marked as AI-written and lists the data it used.",
+  ],
+  [
+    "Prompts are screened",
+    "Messages that try to override the assistant's rules or pull out secrets are blocked and logged.",
+  ],
+  [
+    "Each role sees its own tools",
+    "Eight roles, from event commander to transport lead, each see only what their job needs.",
+  ],
+  [
+    "Cancelling an event needs a super-admin",
+    "Every attempt is checked, and every cancellation is written to an audit log.",
+  ],
+  [
+    "Everything is on the record",
+    "Approvals, cancellations and overrides can all be traced back to a person and a time.",
+  ],
 ];
 
 export const FeaturesView: React.FC<FeaturesViewProps> = ({ authed, onEnter }) => {
-  return (
-    <div
-      className="relative min-h-screen w-screen overflow-x-hidden text-slate-100 font-sans"
-      style={
-        {
-          "--role-accent": ACCENT[0],
-          "--role-accent-2": ACCENT[1],
-          background:
-            "radial-gradient(1200px 600px at 15% -10%, rgba(34,211,238,0.10), transparent), radial-gradient(1000px 500px at 100% 0%, rgba(129,140,248,0.10), transparent), #06090f",
-        } as React.CSSProperties
-      }
-    >
-      <Suspense fallback={null}>
-        <DotField accent={ACCENT} />
-      </Suspense>
-      <div
-        aria-hidden
-        className="absolute inset-0 pointer-events-none"
-        style={{ background: "radial-gradient(120% 120% at 50% 30%, transparent 45%, rgba(4,6,15,0.6) 100%)" }}
-      />
+  const enterLabel = authed ? "Open the console" : "Sign in";
 
-      <div className="relative z-10 max-w-6xl mx-auto px-5 md:px-8">
-        {/* Top bar */}
-        <header className="flex items-center justify-between py-5">
-          <div className="flex items-center gap-3">
-            <img src="/logo.png" alt="KoreX" className="h-9 w-auto object-contain" />
-          </div>
+  return (
+    <div className="min-h-screen w-full overflow-x-hidden bg-[var(--surface-0)] text-ink-100 font-sans">
+      <div className="max-w-6xl mx-auto px-5 md:px-8">
+        <header className="flex items-center justify-between py-5 border-b border-white/5">
+          <img src="/logo.png" alt="KoreX" className="h-8 w-auto object-contain" />
           <button
             onClick={onEnter}
-            className="px-4 py-2 rounded-xl bg-gradient-to-r from-cyan-600 to-indigo-600 hover:from-cyan-500 hover:to-indigo-500 text-xs md:text-sm font-bold text-white shadow-lg flex items-center gap-2 transition-all"
+            className="inline-flex items-center gap-2 h-9 px-4 rounded-md bg-ink-100 text-ink-950 hover:bg-white text-sm font-semibold transition-colors duration-100"
           >
-            {authed ? "Open console" : "Sign in"} <ArrowRight className="w-4 h-4" />
+            {enterLabel}
+            <ArrowRight className="w-4 h-4" />
           </button>
         </header>
 
-        {/* Hero */}
-        <motion.section
-          initial={{ opacity: 0, y: 18 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
-          className="pt-10 md:pt-16 pb-10 max-w-3xl"
-        >
-          <span className="kicker text-[11px] flex items-center gap-1.5">
-            <Sparkles className="w-3.5 h-3.5 text-cyan-300" /> KBC 2026 · KIIT University
-          </span>
-          <h1 className="font-display text-4xl md:text-6xl font-bold leading-[1.03] tracking-tight text-white mt-3">
-            Run a complex event like a <span className="text-aurora">command center</span>.
-          </h1>
-          <p className="text-[15px] md:text-lg text-slate-300/90 leading-relaxed mt-5">
-            KoreX turns hundreds of moving parts — venues, sessions, volunteers, transport,
-            registrations and communications — into one live, dependency-aware operation. When
-            something changes, it shows the ripple and fixes it, with safe AI and strict controls.
-          </p>
-          <div className="flex flex-wrap items-center gap-3 mt-7">
-            <button
-              onClick={onEnter}
-              className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-cyan-600 to-indigo-600 hover:from-cyan-500 hover:to-indigo-500 text-sm font-bold text-white shadow-lg flex items-center gap-2 transition-all"
-            >
-              {authed ? "Open the console" : "Launch the console"} <ArrowRight className="w-4 h-4" />
-            </button>
-            <a
-              href="#features"
-              className="px-5 py-2.5 rounded-xl glass-soft text-sm font-semibold text-slate-200 hover:text-white transition-all"
-            >
-              Explore features
-            </a>
-          </div>
-        </motion.section>
-
-        {/* Stats */}
-        <section className="grid grid-cols-2 md:grid-cols-4 gap-4 pb-14">
-          {STATS.map((s) => (
-            <div key={s.l} className="glass-soft rounded-2xl p-4">
-              <div className="font-display text-2xl md:text-3xl font-bold text-white">{s.v}</div>
-              <div className="text-[11px] text-slate-400 mt-1 leading-snug">{s.l}</div>
-            </div>
-          ))}
-        </section>
-
-        {/* Feature groups */}
-        <div id="features" className="space-y-16 pb-20">
-          {GROUPS.map((g) => (
-            <section key={g.title}>
-              <div className="max-w-2xl mb-6">
-                <span className="kicker text-[11px]">{g.kicker}</span>
-                <h2 className="font-display text-2xl md:text-3xl font-bold text-white tracking-tight mt-2">
-                  {g.title}
-                </h2>
-                <p className="text-sm text-slate-400 mt-2 leading-relaxed">{g.blurb}</p>
-              </div>
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                {g.features.map((f) => {
-                  const Icon = f.icon;
-                  return (
-                    <motion.div
-                      key={f.title}
-                      initial={{ opacity: 0, y: 14 }}
-                      whileInView={{ opacity: 1, y: 0 }}
-                      viewport={{ once: true, margin: "-10% 0px" }}
-                      transition={{ duration: 0.4, ease: [0.16, 1, 0.3, 1] }}
-                      className="bento glass-panel-hover p-5 rounded-2xl h-full"
-                    >
-                      <div className="flex items-center justify-between">
-                        <span
-                          className="w-11 h-11 rounded-xl flex items-center justify-center border"
-                          style={{ color: f.tone, backgroundColor: `${f.tone}1f`, borderColor: `${f.tone}40` }}
-                        >
-                          <Icon className="w-5 h-5" />
-                        </span>
-                        {f.badge && (
-                          <span className="px-2 py-0.5 rounded-full text-[9px] font-bold uppercase tracking-wider bg-cyan-500/20 text-cyan-300 border border-cyan-500/40">
-                            {f.badge}
-                          </span>
-                        )}
-                      </div>
-                      <h3 className="font-display text-base font-bold text-white mt-3.5">{f.title}</h3>
-                      <p className="text-[12.5px] text-slate-400 mt-1.5 leading-relaxed">{f.desc}</p>
-                    </motion.div>
-                  );
-                })}
-              </div>
-            </section>
-          ))}
-        </div>
-
-        {/* CTA footer */}
-        <section className="pb-20">
-          <div className="bento aurora-ring rounded-3xl p-8 md:p-12 text-center relative overflow-hidden">
-            <div className="absolute inset-0 bg-techgrid opacity-40" />
-            <div className="relative space-y-4 max-w-2xl mx-auto">
-              <CheckCircle2 className="w-10 h-10 text-emerald-400 mx-auto" />
-              <h2 className="font-display text-2xl md:text-3xl font-bold text-white">
-                One operation. One command surface.
-              </h2>
-              <p className="text-sm text-slate-300/90 leading-relaxed">
-                Sign in with any persona to see the live command center — venues, dependencies,
-                simulation, the campus twin, the AI copilot and the participant portal.
-              </p>
-              <div className="flex items-center justify-center gap-3 pt-2">
-                <button
-                  onClick={onEnter}
-                  className="px-6 py-3 rounded-xl bg-gradient-to-r from-cyan-600 to-indigo-600 hover:from-cyan-500 hover:to-indigo-500 text-sm font-bold text-white shadow-lg flex items-center gap-2 transition-all"
-                >
-                  {authed ? "Open console" : "Sign in"} <ArrowRight className="w-4 h-4" />
-                </button>
-              </div>
+        {/* Opening: the situation KoreX was built for, drawn as a site plan */}
+        <section className="grid grid-cols-1 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] gap-10 lg:gap-14 items-center py-14 md:py-20">
+          <div className="space-y-5">
+            <p className="text-sm text-ink-400">KIIT Business Conclave 2026</p>
+            <h1 className="font-display text-[2.5rem] md:text-[3.25rem] leading-[1.04] font-semibold text-ink-50">
+              It's 8 am and the main auditorium is closed.
+            </h1>
+            <p className="text-[17px] text-ink-300 leading-relaxed max-w-[56ch]">
+              Four sessions, 1,410 attendees and the volunteers on shift were booked into it. KoreX shows the
+              event team what the closure affects, works out where everything can go, and tells people
+              once someone has approved the plan.
+            </p>
+            <div className="flex flex-wrap items-center gap-3 pt-2">
+              <button
+                onClick={onEnter}
+                className="inline-flex items-center gap-2 h-10 px-5 rounded-md bg-ink-100 text-ink-950 hover:bg-white text-sm font-semibold transition-colors duration-100"
+              >
+                {enterLabel}
+                <ArrowRight className="w-4 h-4" />
+              </button>
+              <a
+                href="#how"
+                className="inline-flex items-center h-10 px-4 rounded-md border border-white/10 hover:border-white/20 text-sm text-ink-200 hover:text-ink-50 transition-colors duration-100"
+              >
+                How it works
+              </a>
             </div>
           </div>
-          <p className="text-center text-[11px] text-slate-600 mt-8 flex items-center justify-center gap-2">
-            <Users className="w-3.5 h-3.5" /> KoreX — KIIT EventOps AI Command Center · KBC 2026
-          </p>
+
+          <figure className="panel p-4 md:p-6">
+            <CampusPlan className="w-full h-auto" />
+            <figcaption className="mt-3 text-sm text-ink-400">
+              Campus 6 and 7 on the morning of the closure. Hatched: the closed Main Auditorium. Arrows:
+              where its sessions move.
+            </figcaption>
+          </figure>
         </section>
+
+        <dl className="grid grid-cols-2 md:grid-cols-4 gap-px rounded-lg overflow-hidden border border-white/5 bg-white/5 mb-20">
+          {[
+            ["8", "roles, each with its own view"],
+            ["0", "changes made without approval"],
+            ["Every", "approval and override logged"],
+            ["Offline", "check-in that syncs later"],
+          ].map(([v, l]) => (
+            <div key={l} className="bg-[var(--surface-1)] p-5">
+              <dt className="sr-only">{l}</dt>
+              <dd className="font-display text-3xl font-semibold text-ink-50">{v}</dd>
+              <dd className="text-sm text-ink-400 mt-1">{l}</dd>
+            </div>
+          ))}
+        </dl>
+
+        {/* How it works: a real sequence, so the steps are numbered */}
+        <section id="how" className="space-y-4 pb-20 scroll-mt-6">
+          <h2 className="font-display text-3xl font-semibold text-ink-50">How it works</h2>
+          <ol className="divide-y divide-white/5 border-y border-white/5">
+            {STEPS.map((step, i) => (
+              <li key={step.title} className="grid grid-cols-1 md:grid-cols-[3rem_minmax(0,1fr)_minmax(0,1fr)] gap-6 md:gap-10 py-10">
+                <span className="font-display text-2xl font-semibold text-ink-500 tabular-nums">{i + 1}</span>
+                <div className="space-y-3">
+                  <h3 className="font-display text-2xl font-semibold text-ink-50 leading-snug">{step.title}</h3>
+                  <p className="text-[15px] text-ink-300 leading-relaxed max-w-[60ch]">{step.body}</p>
+                </div>
+                <figure className="self-center">
+                  {step.figure}
+                  <figcaption className="mt-2 text-xs text-ink-500">{step.caption}</figcaption>
+                </figure>
+              </li>
+            ))}
+          </ol>
+        </section>
+
+        {/* Safeguards: a plain list, because these are rules, not features */}
+        <section className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] gap-10 pb-20">
+          <div className="space-y-3">
+            <h2 className="font-display text-3xl font-semibold text-ink-50">The rules it runs by</h2>
+            <p className="text-[15px] text-ink-400 leading-relaxed">
+              An event team has to trust the plan on the worst morning of the conference. These are the
+              limits KoreX keeps to.
+            </p>
+          </div>
+          <dl className="grid grid-cols-1 sm:grid-cols-2 gap-x-10 gap-y-6">
+            {SAFEGUARDS.map(([t, d]) => (
+              <div key={t} className="border-t border-white/10 pt-4">
+                <dt className="text-ink-50 font-medium">{t}</dt>
+                <dd className="text-sm text-ink-400 leading-relaxed mt-1">{d}</dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+
+        <footer className="py-10 border-t border-white/5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+          <p className="text-sm text-ink-500">KoreX, the operations console for KBC 2026 at KIIT University.</p>
+          <button
+            onClick={onEnter}
+            className="inline-flex items-center gap-2 h-9 px-4 rounded-md bg-ink-100 text-ink-950 hover:bg-white text-sm font-semibold transition-colors duration-100"
+          >
+            {enterLabel}
+            <ArrowRight className="w-4 h-4" />
+          </button>
+        </footer>
       </div>
     </div>
   );

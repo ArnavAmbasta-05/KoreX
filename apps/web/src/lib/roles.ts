@@ -7,7 +7,7 @@ export interface RoleDef {
   tag: string;
   /** one-line mandate shown contextually */
   mandate: string;
-  /** two-stop accent gradient used to theme the whole shell for this role */
+  /** identifying colour for this role's tag (muted; never a status colour) */
   accent: [string, string];
   /** sections this role is allowed to open, in display order */
   sections: NavSection[];
@@ -25,8 +25,8 @@ export const ROLES: RoleDef[] = [
     id: "event_commander",
     name: "Event Commander",
     tag: "Command",
-    mandate: "Full-spectrum authority over the KBC 2026 operation.",
-    accent: ["#22d3ee", "#6366f1"],
+    mandate: "Overall call on every change during KBC 2026.",
+    accent: ["#9fbad4", "#7fa2c4"],
     sections: ["overview", "venues", "schedule", "dependencies", "simulation", "map", "volunteers", "notion-ai", "participant"],
     clearance: "command",
   },
@@ -35,7 +35,7 @@ export const ROLES: RoleDef[] = [
     name: "Operations Lead",
     tag: "Ops",
     mandate: "Keep every session homed, staffed and on-time.",
-    accent: ["#34d399", "#22d3ee"],
+    accent: ["#b3b8d6", "#9fbad4"],
     sections: ["overview", "venues", "schedule", "dependencies", "simulation", "map", "volunteers", "participant"],
     clearance: "lead",
   },
@@ -44,7 +44,7 @@ export const ROLES: RoleDef[] = [
     name: "Tech / AV Lead",
     tag: "A/V",
     mandate: "Guarantee rigs, power and signal for every stage.",
-    accent: ["#818cf8", "#a855f7"],
+    accent: ["#a7c4c2", "#8fb0ae"],
     sections: ["overview", "venues", "schedule", "simulation", "notion-ai"],
     clearance: "lead",
   },
@@ -53,7 +53,7 @@ export const ROLES: RoleDef[] = [
     name: "Stage Manager",
     tag: "Stage",
     mandate: "Run of show, cues and speaker readiness.",
-    accent: ["#fbbf24", "#fb7185"],
+    accent: ["#c9b79c", "#b3a184"],
     sections: ["overview", "schedule", "venues", "volunteers"],
     clearance: "lead",
   },
@@ -61,8 +61,8 @@ export const ROLES: RoleDef[] = [
     id: "volunteer_coordinator",
     name: "Volunteer Coordinator",
     tag: "Crew",
-    mandate: "Skill-match, shift and dispatch the volunteer corps.",
-    accent: ["#2dd4bf", "#34d399"],
+    mandate: "Match, schedule and dispatch volunteers.",
+    accent: ["#b6c79f", "#9fb287"],
     sections: ["overview", "volunteers", "schedule", "map", "participant"],
     clearance: "lead",
   },
@@ -71,7 +71,7 @@ export const ROLES: RoleDef[] = [
     name: "Security & Crowd Lead",
     tag: "Safety",
     mandate: "Gate flow, occupancy and crowd safety across campus.",
-    accent: ["#fb7185", "#f59e0b"],
+    accent: ["#c7a7b4", "#b08f9c"],
     sections: ["overview", "map", "venues", "volunteers", "schedule", "participant"],
     clearance: "lead",
   },
@@ -80,7 +80,7 @@ export const ROLES: RoleDef[] = [
     name: "Transport & Fleet Lead",
     tag: "Fleet",
     mandate: "Shuttles, corridors and hostel-to-venue mobility.",
-    accent: ["#38bdf8", "#2dd4bf"],
+    accent: ["#a3b8cf", "#8aa1ba"],
     sections: ["overview", "map", "schedule"],
     clearance: "lead",
   },
@@ -88,8 +88,8 @@ export const ROLES: RoleDef[] = [
     id: "super_admin",
     name: "Super Admin",
     tag: "Root",
-    mandate: "Platform root — every surface, every integration, every write.",
-    accent: ["#a855f7", "#22d3ee"],
+    mandate: "Full access to every module and integration.",
+    accent: ["#c3c7cb", "#a9aeb3"],
     sections: ["overview", "venues", "schedule", "dependencies", "simulation", "map", "volunteers", "notion-ai", "participant"],
     clearance: "root",
   },
