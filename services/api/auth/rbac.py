@@ -252,7 +252,7 @@ def check_event_scope(user: AuthUser, resource_event_id: str | None) -> bool:
 # ---------------------------------------------------------------------------
 
 
-def require_permission(
+def require_permission(  # type: ignore[no-untyped-def]
     permission: str,
     resource_event_id: str | None = None,
 ):
@@ -313,7 +313,7 @@ def require_permission(
     return _check
 
 
-def require_super_admin():
+def require_super_admin():  # type: ignore[no-untyped-def]
     """FastAPI dependency: allow ONLY super_admin.
 
     Used for destructive, event-wide actions such as cancelling an event, which

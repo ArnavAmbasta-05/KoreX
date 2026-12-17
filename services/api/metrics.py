@@ -56,7 +56,7 @@ class PrometheusMiddleware(BaseHTTPMiddleware):
     async def dispatch(
         self,
         request: Request,
-        call_next: Callable[..., Response],  # type: ignore[type-arg]
+        call_next: Callable[..., Response],  # type: ignore[override]
     ) -> Response:
         method = request.method
         path = request.url.path
@@ -64,7 +64,7 @@ class PrometheusMiddleware(BaseHTTPMiddleware):
         ACTIVE_REQUESTS.labels(method=method).inc()
         start = time.perf_counter()
         try:
-            response: Response = await call_next(request)
+            response: Response = await call_next(request)  # type: ignore[misc]
         except Exception:
             REQUEST_COUNT.labels(method=method, path=path, status="500").inc()
             raise

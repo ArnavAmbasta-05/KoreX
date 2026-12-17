@@ -78,7 +78,7 @@ def _pickup(start: _dt.time, minutes: int = 40) -> str:
     return base.strftime("%H:%M")
 
 
-def _build_itinerary(rec) -> ItineraryItem:
+def _build_itinerary(rec) -> ItineraryItem:  # type: ignore[no-untyped-def]
     session = _session_by_id(rec.session_id)
     if session:
         window = f"{_fmt(session.start_time)}–{_fmt(session.end_time)} IST"

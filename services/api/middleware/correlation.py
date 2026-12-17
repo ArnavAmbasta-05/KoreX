@@ -26,7 +26,7 @@ class CorrelationIDMiddleware(BaseHTTPMiddleware):
     async def dispatch(
         self,
         request: Request,
-        call_next: Callable[..., Response],  # type: ignore[type-arg]
+        call_next: Callable[..., Response],  # type: ignore[override]
     ) -> Response:
         # Extract or generate
         cid = request.headers.get(_HEADER) or str(uuid.uuid4())
@@ -40,7 +40,7 @@ class CorrelationIDMiddleware(BaseHTTPMiddleware):
             span.set_attribute("correlation.id", cid)
 
         try:
-            response: Response = await call_next(request)
+            response: Response = await call_next(request)  # type: ignore[misc]
         finally:
             correlation_id_var.reset(token)
 

@@ -189,7 +189,7 @@ if WEB_DIST.exists():
     app.mount("/assets", StaticFiles(directory=str(WEB_DIST / "assets")), name="assets")
 
     @app.get("/{full_path:path}")
-    async def serve_spa(full_path: str):
+    async def serve_spa(full_path: str):  # type: ignore[no-untyped-def]
         if full_path.startswith("api/") or full_path.startswith("metrics"):
             raise HTTPException(status_code=404, detail="API route not found")
         file_path = WEB_DIST / full_path

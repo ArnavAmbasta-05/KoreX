@@ -319,7 +319,7 @@ async def chat_with_gemini_copilot(
                                     "properties": {
                                         "Status": {"select": {"name": "RELOCATED"}},
                                         "Assigned Venue": {
-                                            "rich_text": [
+                                            "rich_text": [  # type: ignore[dict-item]
                                                 {"type": "text", "text": {"content": f"{target_v} (Relocated via AI)"}}
                                             ]
                                         },

@@ -39,7 +39,7 @@ _cancellations: list[EventCancellationRecord] = []
 
 
 @router.get("/policy", summary="Describe governance policies")
-async def get_policy() -> dict:
+async def get_policy() -> dict:  # type: ignore[type-arg]
     return {
         "event_cancellation": {
             "rule": "Event cancellation requires super-admin authority.",
@@ -59,7 +59,7 @@ async def cancel_event(
     request: Request,
     event_id: str,
     body: EventCancelRequest,
-    user: AuthUser = Depends(require_super_admin()),
+    user: AuthUser = Depends(require_super_admin()),  # type: ignore[no-untyped-call]
 ) -> ResponseEnvelope[EventCancellationRecord]:
     """Cancel an event. The require_super_admin dependency rejects any non
     super-admin with 403 before this handler runs."""
