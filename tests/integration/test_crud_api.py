@@ -225,7 +225,7 @@ async def test_audit_log_capture(async_client: AsyncClient, auth_headers: dict[s
     assert audit_res.status_code == 200
     logs = audit_res.json()["data"]
     assert len(logs) >= 2
-    actions = [l["action"] for l in logs]
+    actions = [l["action"] for l in logs]  # noqa: E741
     assert "events.create" in actions
     assert "venues.create" in actions
 

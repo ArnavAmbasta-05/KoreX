@@ -6,35 +6,32 @@ and fixture entities.
 
 from __future__ import annotations
 
-import os
 from pathlib import Path
 
-import pytest
-
 from integrations.notion.config import (
-    ENTITY_VENUES,
     ENTITY_SESSIONS,
+    ENTITY_VENUES,
     ENTITY_VOLUNTEERS,
     get_sandbox_notion_config,
 )
 from packages.domain.seed import (
+    EQUIPMENT,
     EVENT_ID,
     EVENT_NAME,
-    VENUES,
-    SESSIONS,
-    VOLUNTEERS,
-    SPEAKERS,
-    EQUIPMENT,
-    TASKS,
     PUBLIC_COMMS,
+    SESSIONS,
+    SPEAKERS,
+    TASKS,
+    VENUES,
+    VOLUNTEERS,
     VolunteerStatus,
     load_golden_seed,
 )
 from tests.fixtures.golden_main_auditorium.expected_values import (
     EXPECTED_HARD_HITS,
+    EXPECTED_REGISTRANT_COHORTS,
     EXPECTED_SOFT_EDGES_DEFERRED,
     EXPECTED_TASKS,
-    EXPECTED_REGISTRANT_COHORTS,
     EXPECTED_VENUE_REASSIGNMENTS,
     EXPECTED_VOLUNTEER_CHANGES,
 )
@@ -126,12 +123,7 @@ class TestGoldenSeedData:
 
 class TestGoldenFixtureAndExpectedValues:
     def test_golden_simulation_output_file_exists(self) -> None:
-        fixture_path = (
-            Path(__file__).parent.parent
-            / "fixtures"
-            / "golden_main_auditorium"
-            / "simulation_output.txt"
-        )
+        fixture_path = Path(__file__).parent.parent / "fixtures" / "golden_main_auditorium" / "simulation_output.txt"
         assert fixture_path.exists()
         content = fixture_path.read_text(encoding="utf-8")
         assert "Main Auditorium" in content

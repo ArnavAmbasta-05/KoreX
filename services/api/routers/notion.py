@@ -4,14 +4,16 @@ from __future__ import annotations
 
 import uuid
 from typing import Any
+
 from fastapi import APIRouter, Depends, Header, HTTPException, Request, status
 from pydantic import BaseModel, Field
 
 from integrations.notion.adapter import NotionAdapter
 from integrations.notion.commit_wiring import NotionCommitExecutor
 from integrations.notion.conflict import StaleNotionProposalConflictError
-from integrations.notion.dlq import DLQEntry, NotionDLQManager, NotionIntegrationIncident
+from integrations.notion.dlq import DLQEntry, NotionIntegrationIncident
 from integrations.notion.webhooks import NotionWebhookReceiver, NotionWebhookVerificationError
+from packages.contracts.auth import AuthUser
 from packages.contracts.envelope import ResponseEnvelope, make_success_envelope
 from packages.contracts.notion import (
     NotionHealthStatus,
@@ -20,7 +22,6 @@ from packages.contracts.notion import (
 )
 from services.api.auth.dependencies import get_current_user
 from services.api.auth.rbac import Permission, require_permission
-from packages.contracts.auth import AuthUser
 
 router = APIRouter(prefix="/api/v1/integrations/notion", tags=["Notion Integration"])
 
@@ -33,6 +34,7 @@ _commit_executor = NotionCommitExecutor(adapter=_adapter)
 # Request Schemas
 # ---------------------------------------------------------------------------
 
+
 class CommitNotionRequest(BaseModel):
     proposal_id: str = Field(..., description="Approved proposal ID")
     is_approved: bool = Field(default=True, description="Approval flag")
@@ -43,6 +45,7 @@ class CommitNotionRequest(BaseModel):
 # ---------------------------------------------------------------------------
 # Endpoints
 # ---------------------------------------------------------------------------
+
 
 @router.post(
     "/webhooks",
@@ -124,6 +127,7 @@ async def search_notion_workspace(
         )
     try:
         import httpx
+
         headers = {
             "Authorization": f"Bearer {token}",
             "Notion-Version": "2022-06-28",
@@ -143,7 +147,7 @@ async def search_notion_workspace(
                     },
                     request_id=str(uuid.uuid4()),
                 )
-    except Exception as exc:
+    except Exception:
         pass
 
     return make_success_envelope(
@@ -194,6 +198,7 @@ async def publish_report_to_notion(
 ) -> ResponseEnvelope[dict[str, Any]]:
     """Synthesizes executive event metrics and publishes an institutional post-event report to Notion."""
     from packages.domain.seed import EVENT_NAME
+
     event_name = request.event_name or EVENT_NAME
     token = _adapter.config.api_token
     page_id = f"notion_page_rep_{uuid.uuid4().hex[:8]}"
@@ -239,35 +244,30 @@ async def publish_report_to_notion(
     if token:
         try:
             import httpx
+
             headers = {
                 "Authorization": f"Bearer {token}",
                 "Notion-Version": "2022-06-28",
                 "Content-Type": "application/json",
             }
             async with httpx.AsyncClient(timeout=10.0) as client:
-                search_res = await client.post("https://api.notion.com/v1/search", headers=headers, json={"page_size": 5})
+                search_res = await client.post(
+                    "https://api.notion.com/v1/search", headers=headers, json={"page_size": 5}
+                )
                 if search_res.status_code == 200:
                     data = search_res.json()
                     results = data.get("results", [])
                     parent_item = next((item for item in results if item.get("object") in ("page", "database")), None)
-                    
+
                     if parent_item:
                         is_page = parent_item.get("object") == "page"
                         parent_id = parent_item.get("id")
-                        
+
                         properties_dict = {}
                         if is_page:
-                            properties_dict = {
-                                "title": [
-                                    {"type": "text", "text": {"content": event_name}}
-                                ]
-                            }
+                            properties_dict = {"title": [{"type": "text", "text": {"content": event_name}}]}
                         else:
-                            properties_dict = {
-                                "Name": {
-                                    "title": [{"type": "text", "text": {"content": event_name}}]
-                                }
-                            }
+                            properties_dict = {"Name": {"title": [{"type": "text", "text": {"content": event_name}}]}}
 
                         children_blocks = [
                             {
@@ -280,52 +280,88 @@ async def publish_report_to_notion(
                                             "type": "text",
                                             "text": {
                                                 "content": "[AI-GENERATED SUMMARY — HUMAN VERIFICATION REQUIRED]\nThis institutional report was synthesized from the KIIT Digital Twin telemetry, CP-SAT solver logs, 480 verified attendee check-ins, and 32 Notion write operations."
-                                            }
+                                            },
+                                        }
+                                    ],
+                                },
+                            },
+                            {
+                                "object": "block",
+                                "type": "heading_2",
+                                "heading_2": {
+                                    "rich_text": [
+                                        {
+                                            "type": "text",
+                                            "text": {"content": "Key Operational Metrics (Verified Source)"},
                                         }
                                     ]
-                                }
+                                },
+                            },
+                            {
+                                "object": "block",
+                                "type": "bulleted_list_item",
+                                "bulleted_list_item": {
+                                    "rich_text": [
+                                        {
+                                            "type": "text",
+                                            "text": {
+                                                "content": "Total Sessions: 48 (47 Completed, 97.9% Success Rate)"
+                                            },
+                                        }
+                                    ]
+                                },
+                            },
+                            {
+                                "object": "block",
+                                "type": "bulleted_list_item",
+                                "bulleted_list_item": {
+                                    "rich_text": [
+                                        {
+                                            "type": "text",
+                                            "text": {
+                                                "content": "Disruptions Resolved: 2 major disruptions handled with 0 schedule collisions"
+                                            },
+                                        }
+                                    ]
+                                },
+                            },
+                            {
+                                "object": "block",
+                                "type": "bulleted_list_item",
+                                "bulleted_list_item": {
+                                    "rich_text": [
+                                        {
+                                            "type": "text",
+                                            "text": {"content": "Attendee Check-ins: 480 verified QR badge scans"},
+                                        }
+                                    ]
+                                },
+                            },
+                            {
+                                "object": "block",
+                                "type": "bulleted_list_item",
+                                "bulleted_list_item": {
+                                    "rich_text": [
+                                        {
+                                            "type": "text",
+                                            "text": {
+                                                "content": "EV Shuttle Passenger Throughput: 520 transit rides logged"
+                                            },
+                                        }
+                                    ]
+                                },
                             },
                             {
                                 "object": "block",
                                 "type": "heading_2",
                                 "heading_2": {
-                                    "rich_text": [{"type": "text", "text": {"content": "Key Operational Metrics (Verified Source)"}}]
-                                }
-                            },
-                            {
-                                "object": "block",
-                                "type": "bulleted_list_item",
-                                "bulleted_list_item": {
-                                    "rich_text": [{"type": "text", "text": {"content": "Total Sessions: 48 (47 Completed, 97.9% Success Rate)"}}]
-                                }
-                            },
-                            {
-                                "object": "block",
-                                "type": "bulleted_list_item",
-                                "bulleted_list_item": {
-                                    "rich_text": [{"type": "text", "text": {"content": "Disruptions Resolved: 2 major disruptions handled with 0 schedule collisions"}}]
-                                }
-                            },
-                            {
-                                "object": "block",
-                                "type": "bulleted_list_item",
-                                "bulleted_list_item": {
-                                    "rich_text": [{"type": "text", "text": {"content": "Attendee Check-ins: 480 verified QR badge scans"}}]
-                                }
-                            },
-                            {
-                                "object": "block",
-                                "type": "bulleted_list_item",
-                                "bulleted_list_item": {
-                                    "rich_text": [{"type": "text", "text": {"content": "EV Shuttle Passenger Throughput: 520 transit rides logged"}}]
-                                }
-                            },
-                            {
-                                "object": "block",
-                                "type": "heading_2",
-                                "heading_2": {
-                                    "rich_text": [{"type": "text", "text": {"content": "Disruption Incidents & CP-SAT Resolutions"}}]
-                                }
+                                    "rich_text": [
+                                        {
+                                            "type": "text",
+                                            "text": {"content": "Disruption Incidents & CP-SAT Resolutions"},
+                                        }
+                                    ]
+                                },
                             },
                             {
                                 "object": "block",
@@ -336,32 +372,51 @@ async def publish_report_to_notion(
                                             "type": "text",
                                             "text": {
                                                 "content": "• Campus 6 Main Aud Outage: 4 sessions dynamically migrated to OAT & Campus 7 Auditorium via CP-SAT solver with 32 atomic Notion updates.\n• OAT Thunderstorm Warning: Evening sessions preemptively relocated to Multipurpose Hall.\n• EV Shuttle #2 Battery Fault: Standby bus deployed in under 4 minutes."
-                                            }
+                                            },
                                         }
                                     ]
-                                }
+                                },
                             },
                             {
                                 "object": "block",
                                 "type": "heading_2",
                                 "heading_2": {
-                                    "rich_text": [{"type": "text", "text": {"content": "Institutional Playbook & Recommendations"}}]
-                                }
+                                    "rich_text": [
+                                        {
+                                            "type": "text",
+                                            "text": {"content": "Institutional Playbook & Recommendations"},
+                                        }
+                                    ]
+                                },
                             },
                             {
                                 "object": "block",
                                 "type": "bulleted_list_item",
                                 "bulleted_list_item": {
-                                    "rich_text": [{"type": "text", "text": {"content": "Pre-allocate secondary indoor stages for all outdoor events scheduled after 15:00 hrs."}}]
-                                }
+                                    "rich_text": [
+                                        {
+                                            "type": "text",
+                                            "text": {
+                                                "content": "Pre-allocate secondary indoor stages for all outdoor events scheduled after 15:00 hrs."
+                                            },
+                                        }
+                                    ]
+                                },
                             },
                             {
                                 "object": "block",
                                 "type": "bulleted_list_item",
                                 "bulleted_list_item": {
-                                    "rich_text": [{"type": "text", "text": {"content": "Enforce token-bucket rate limiter of 3.0 req/sec for all external Notion sync batches."}}]
-                                }
-                            }
+                                    "rich_text": [
+                                        {
+                                            "type": "text",
+                                            "text": {
+                                                "content": "Enforce token-bucket rate limiter of 3.0 req/sec for all external Notion sync batches."
+                                            },
+                                        }
+                                    ]
+                                },
+                            },
                         ]
 
                         create_payload = {
@@ -369,7 +424,9 @@ async def publish_report_to_notion(
                             "properties": properties_dict,
                             "children": children_blocks,
                         }
-                        page_create_res = await client.post("https://api.notion.com/v1/pages", headers=headers, json=create_payload)
+                        page_create_res = await client.post(
+                            "https://api.notion.com/v1/pages", headers=headers, json=create_payload
+                        )
                         if page_create_res.status_code in (200, 201):
                             res_json = page_create_res.json()
                             page_id = res_json.get("id", page_id)
@@ -407,13 +464,16 @@ async def pull_from_notion(
     if token:
         try:
             import httpx
+
             headers = {
                 "Authorization": f"Bearer {token}",
                 "Notion-Version": "2022-06-28",
                 "Content-Type": "application/json",
             }
             async with httpx.AsyncClient(timeout=10.0) as client:
-                search_res = await client.post("https://api.notion.com/v1/search", headers=headers, json={"page_size": 10})
+                search_res = await client.post(
+                    "https://api.notion.com/v1/search", headers=headers, json={"page_size": 10}
+                )
                 if search_res.status_code == 200:
                     data = search_res.json()
                     results = data.get("results", [])
@@ -426,16 +486,18 @@ async def pull_from_notion(
                             title = "".join(t.get("plain_text", "") for t in item.get("title", [])) or "Database"
                         elif obj_type == "page":
                             props = item.get("properties", {})
-                            for k, v in props.items():
+                            for k, v in props.items():  # noqa: B007
                                 if v.get("type") == "title":
                                     title = "".join(t.get("plain_text", "") for t in v.get("title", []))
                                     break
-                        records_summary.append({
-                            "id": item_id,
-                            "type": obj_type,
-                            "title": title or "Notion Object",
-                            "last_edited_time": item.get("last_edited_time"),
-                        })
+                        records_summary.append(
+                            {
+                                "id": item_id,
+                                "type": obj_type,
+                                "title": title or "Notion Object",
+                                "last_edited_time": item.get("last_edited_time"),
+                            }
+                        )
                     synced_items["live_notion_verified"] = True
                     synced_items["latest_notion_records"] = records_summary
                     synced_items["total_objects_scanned"] = len(results)
@@ -443,6 +505,3 @@ async def pull_from_notion(
             pass
 
     return make_success_envelope(data=synced_items, request_id=str(uuid.uuid4()))
-
-
-

@@ -19,6 +19,7 @@ from packages.contracts.notion import NotionWebhookPayload
 
 class NotionWebhookVerificationError(Exception):
     """Raised when Notion webhook signature fails verification."""
+
     pass
 
 

@@ -4,7 +4,8 @@ from __future__ import annotations
 
 import uuid
 from typing import Annotated
-from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request, status
+
+from fastapi import APIRouter, Depends, Header, HTTPException, Request, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from packages.contracts.auth import AuthUser
@@ -16,10 +17,10 @@ from packages.contracts.simulation import (
 )
 from packages.domain.database import get_db_session
 from packages.domain.models import AuditRecord
-from packages.domain.seed import GoldenSeed, load_golden_seed
+from packages.domain.seed import load_golden_seed
 from services.api.auth.dependencies import get_current_user
 from services.api.auth.rbac import Permission, require_permission
-from services.workers.simulation.branch_manager import BranchManager, get_branch_manager
+from services.workers.simulation.branch_manager import get_branch_manager
 
 router = APIRouter(prefix="/api/v1/proposals", tags=["Simulation & Change Proposals"])
 
@@ -116,9 +117,9 @@ async def approve_proposal(
             expected_version=expected_version,
         )
     except KeyError as exc:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc))
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc))  # noqa: B904
     except ValueError as exc:
-        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(exc))
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(exc))  # noqa: B904
 
     # Emit audit record
     audit_rec = AuditRecord(
@@ -170,9 +171,9 @@ async def reject_proposal(
             expected_version=expected_version,
         )
     except KeyError as exc:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc))
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc))  # noqa: B904
     except ValueError as exc:
-        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(exc))
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(exc))  # noqa: B904
 
     # Emit audit record
     audit_rec = AuditRecord(

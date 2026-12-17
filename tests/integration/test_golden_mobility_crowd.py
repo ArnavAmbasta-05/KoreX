@@ -8,8 +8,8 @@ Validates:
 
 from __future__ import annotations
 
-import pytest
 import httpx
+import pytest
 
 from packages.contracts.crowd import AlertSeverity
 from packages.contracts.mobility import VehicleStatus
@@ -33,7 +33,7 @@ class TestTransportMobilityEngine:
         assert len(trips) >= 1
 
         # Check vehicle capacity and status
-        shuttle_02 = [v for v in vehicles if v.vehicle_id == "veh_shuttle_02"][0]
+        shuttle_02 = [v for v in vehicles if v.vehicle_id == "veh_shuttle_02"][0]  # noqa: RUF015
         assert shuttle_02.capacity == 30
         assert shuttle_02.status == VehicleStatus.AVAILABLE
 
@@ -80,7 +80,7 @@ class TestCrowdSafetyEngine:
         assert len(zones) >= 2
         assert len(gates) >= 3
 
-        lawn_zone = [z for z in zones if z.zone_id == "zone_c6_lawn"][0]
+        lawn_zone = [z for z in zones if z.zone_id == "zone_c6_lawn"][0]  # noqa: RUF015
         assert lawn_zone.max_safe_capacity == 800
         assert lawn_zone.warning_threshold_ratio == 0.80
 
@@ -137,7 +137,9 @@ class TestMobilityCrowdHTTPAPI:
     @pytest.mark.asyncio
     async def test_transport_and_crowd_api_endpoints(self) -> None:
         provider = DevLoginProvider()
-        token = provider.create_token(email="admin@kiit.ac.in", roles=["event_commander", "transport_coordinator", "security_lead"])
+        token = provider.create_token(
+            email="admin@kiit.ac.in", roles=["event_commander", "transport_coordinator", "security_lead"]
+        )
         headers = {"Authorization": f"Bearer {token}"}
 
         transport = httpx.ASGITransport(app=app)

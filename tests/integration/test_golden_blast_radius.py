@@ -13,7 +13,7 @@ import pytest
 from httpx import AsyncClient
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from packages.contracts.graph import BlastRadiusRequest, ImpactSeverity
+from packages.contracts.graph import BlastRadiusRequest
 from packages.domain.graph.builder import populate_graph_from_seed
 from packages.domain.graph.engine import BlastRadiusEngine
 from packages.domain.graph.soft_edges import reevaluate_speakers_after_venue_resolution
@@ -21,8 +21,6 @@ from tests.fixtures.golden_main_auditorium.expected_values import (
     EXPECTED_HARD_HITS,
     EXPECTED_REGISTRANT_COHORTS,
     EXPECTED_SOFT_EDGES_DEFERRED,
-    EXPECTED_SPEAKER_ESCORT_NEEDED,
-    EXPECTED_SPEAKER_NO_ACTION,
     EXPECTED_VENUE_REASSIGNMENTS,
 )
 

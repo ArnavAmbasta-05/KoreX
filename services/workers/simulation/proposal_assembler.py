@@ -16,15 +16,8 @@ Assembles the complete Change Proposal containing every TAD §10 artifact:
 from __future__ import annotations
 
 import uuid
-from datetime import datetime, timezone
-from typing import Any
+from datetime import UTC, datetime
 
-from packages.contracts.planning import (
-    EscalationItem,
-    PlannedTask,
-    VenueResolutionResult,
-    VolunteerReallocationResult,
-)
 from packages.contracts.simulation import (
     BranchStatus,
     ChangeProposal,
@@ -62,7 +55,7 @@ class ProposalAssembler:
             seed = load_golden_seed()
 
         proposal_id = f"prop_{uuid.uuid4().hex[:12]}"
-        now_iso = datetime.now(timezone.utc).isoformat()
+        now_iso = datetime.now(UTC).isoformat()
 
         # 1. Trigger
         trigger = ChangeProposalTrigger(

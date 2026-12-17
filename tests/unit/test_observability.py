@@ -6,8 +6,8 @@ and Prometheus metrics exposition.
 
 from __future__ import annotations
 
-import json
 import uuid
+
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient

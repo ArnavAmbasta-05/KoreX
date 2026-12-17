@@ -7,8 +7,8 @@ integration incident records for the Command Center.
 from __future__ import annotations
 
 import uuid
-from datetime import datetime, timezone
-from typing import Any
+from datetime import UTC, datetime
+
 from pydantic import BaseModel, Field
 
 from packages.contracts.notion import NotionWriteOperation
@@ -16,17 +16,19 @@ from packages.contracts.notion import NotionWriteOperation
 
 class DLQEntry(BaseModel):
     """Dead-letter queue item representing an unrecoverable Notion write."""
+
     dlq_id: str = Field(default_factory=lambda: f"dlq_{uuid.uuid4().hex[:8]}")
     plan_id: str
     operation: NotionWriteOperation
     error_message: str
     attempt_count: int
-    created_at: str = Field(default_factory=lambda: datetime.now(timezone.utc).isoformat())
+    created_at: str = Field(default_factory=lambda: datetime.now(UTC).isoformat())
     status: str = "PENDING"  # PENDING, RESOLVED, IGNORED
 
 
 class NotionIntegrationIncident(BaseModel):
     """Operator-visible integration incident raised when writes fail."""
+
     incident_id: str = Field(default_factory=lambda: f"inc_notion_{uuid.uuid4().hex[:8]}")
     event_id: str
     severity: str = "HIGH"  # CRITICAL, HIGH, MEDIUM, LOW
@@ -34,7 +36,7 @@ class NotionIntegrationIncident(BaseModel):
     description: str
     failed_operations_count: int
     dlq_ids: list[str] = Field(default_factory=list)
-    created_at: str = Field(default_factory=lambda: datetime.now(timezone.utc).isoformat())
+    created_at: str = Field(default_factory=lambda: datetime.now(UTC).isoformat())
 
 
 class NotionDLQManager:

@@ -3,9 +3,10 @@
 from __future__ import annotations
 
 import uuid
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from enum import StrEnum
 from typing import Any
+
 from pydantic import BaseModel, Field
 
 
@@ -20,6 +21,7 @@ class DocumentSourceType(StrEnum):
 
 class GroundingCitation(BaseModel):
     """Grounding citation for RAG retrieved context (TAD §13, RULE-10)."""
+
     document_id: str
     chunk_id: str
     source_title: str
@@ -32,6 +34,7 @@ class GroundingCitation(BaseModel):
 
 class DocumentChunk(BaseModel):
     """Vectorized / lexical document chunk with tenant and event isolation metadata."""
+
     chunk_id: str = Field(default_factory=lambda: f"chk_{uuid.uuid4().hex[:8]}")
     document_id: str
     tenant_id: str = "kiit_fest_ops"
@@ -42,11 +45,12 @@ class DocumentChunk(BaseModel):
     tags: list[str] = Field(default_factory=list)
     metadata: dict[str, Any] = Field(default_factory=dict)
     embedding: list[float] | None = None
-    created_at: str = Field(default_factory=lambda: datetime.now(timezone.utc).isoformat())
+    created_at: str = Field(default_factory=lambda: datetime.now(UTC).isoformat())
 
 
 class RAGQuery(BaseModel):
     """Scoped query for SOP/guidelines retrieval with strict event isolation."""
+
     query: str
     tenant_id: str = "kiit_fest_ops"
     event_id: str | None = None
@@ -56,6 +60,7 @@ class RAGQuery(BaseModel):
 
 class RAGResponse(BaseModel):
     """RAG answer with full grounding citations (RULE-10: Non-authoritative, guidance only)."""
+
     answer: str
     is_guidance_only: bool = True
     citations: list[GroundingCitation] = Field(default_factory=list)
@@ -64,10 +69,11 @@ class RAGResponse(BaseModel):
 
 class PostEventReport(BaseModel):
     """Automated Post-Event Report synthesized from execution logs (FR-KB-001, AT-10)."""
+
     report_id: str = Field(default_factory=lambda: f"rep_{uuid.uuid4().hex[:8]}")
     event_id: str
     event_name: str
-    generated_at: str = Field(default_factory=lambda: datetime.now(timezone.utc).isoformat())
+    generated_at: str = Field(default_factory=lambda: datetime.now(UTC).isoformat())
     total_sessions: int
     completed_sessions: int
     disruptions_count: int
@@ -83,6 +89,7 @@ class PostEventReport(BaseModel):
 
 class KnowledgeItem(BaseModel):
     """Curated institutional lesson learned reusable across future editions (FR-KB-002, AT-10)."""
+
     item_id: str = Field(default_factory=lambda: f"ki_{uuid.uuid4().hex[:8]}")
     tenant_id: str = "kiit_fest_ops"
     source_event_id: str
@@ -92,4 +99,4 @@ class KnowledgeItem(BaseModel):
     resolution_strategy: str
     citations: list[GroundingCitation] = Field(default_factory=list)
     tags: list[str] = Field(default_factory=list)
-    created_at: str = Field(default_factory=lambda: datetime.now(timezone.utc).isoformat())
+    created_at: str = Field(default_factory=lambda: datetime.now(UTC).isoformat())

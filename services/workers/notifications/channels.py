@@ -9,8 +9,7 @@ Provides channel abstraction:
 
 from __future__ import annotations
 
-import uuid
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Any
 
 from packages.contracts.notifications import ChannelType, DeliveryStatus, DispatchRecord, GroundedMessageDraft
@@ -58,7 +57,7 @@ class MultiChannelDispatcher:
                 continue
 
             self.sent_idempotency_keys.add(idem_key)
-            now = datetime.now(timezone.utc).isoformat()
+            now = datetime.now(UTC).isoformat()
 
             # Execute send
             success = await adapter.send(r_id, draft.message_text)

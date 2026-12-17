@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import logging
 import uuid
-from datetime import datetime, timezone
 from typing import Any
 
 from packages.contracts.knowledge import (
@@ -168,10 +167,7 @@ class RAGKnowledgeService:
                 confidence=0.0,
             )
 
-        combined_answer = (
-            f"Guidance synthesized from institutional SOPs:\n"
-            + "\n".join(snippets)
-        )
+        combined_answer = "Guidance synthesized from institutional SOPs:\n" + "\n".join(snippets)
 
         return RAGResponse(
             answer=combined_answer,
@@ -196,20 +192,23 @@ class RAGKnowledgeService:
         crowd_surges = telemetry.get("crowd_surges_count", 2)
         shuttle_trips = telemetry.get("transport_shuttle_trips", 18)
 
-        incidents = telemetry.get("summary_of_incidents", [
-            {
-                "time": "14:00:00",
-                "type": "POWER_OUTAGE",
-                "venue": "Campus 6 Main Auditorium",
-                "action": "Relocated Keynote & AI Panel to Open Air Theatre via Plan prop_kbc_disruption_001",
-            },
-            {
-                "time": "15:30:00",
-                "type": "WEATHER_HAZARD",
-                "venue": "Campus 6 Open Air Theatre",
-                "action": "Thunderstorm warning triggered secondary branch relocation to Campus 6 Multipurpose Hall",
-            },
-        ])
+        incidents = telemetry.get(
+            "summary_of_incidents",
+            [
+                {
+                    "time": "14:00:00",
+                    "type": "POWER_OUTAGE",
+                    "venue": "Campus 6 Main Auditorium",
+                    "action": "Relocated Keynote & AI Panel to Open Air Theatre via Plan prop_kbc_disruption_001",
+                },
+                {
+                    "time": "15:30:00",
+                    "type": "WEATHER_HAZARD",
+                    "venue": "Campus 6 Open Air Theatre",
+                    "action": "Thunderstorm warning triggered secondary branch relocation to Campus 6 Multipurpose Hall",
+                },
+            ],
+        )
 
         recommendations = [
             "Maintain pre-allocated indoor secondary backup stages for all outdoor sessions scheduled after 15:00 hrs.",
@@ -245,7 +244,7 @@ class RAGKnowledgeService:
             title=f"Post Event Report: {event_name} ({event_id})",
             source_type=DocumentSourceType.POST_EVENT_REPORT,
             content=f"Report for {event_name}. Completed {completed_sessions}/{total_sessions} sessions with {disruptions} disruptions. "
-                    f"Incidents: {str(incidents)}. Recommendations: {'; '.join(recommendations)}",
+            f"Incidents: {incidents!s}. Recommendations: {'; '.join(recommendations)}",
             tags=["post_event_report", event_id, "lessons_learned"],
             tenant_id="kiit_fest_ops",
             event_id=event_id,

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import datetime, time
+from datetime import datetime
 from enum import StrEnum
 from typing import Any
 
@@ -36,7 +36,9 @@ class NodeImpact(BaseModel):
     severity: ImpactSeverity = Field(..., description="Classification of impact (hard_hit or soft_deferred)")
     edge_type: str = Field(..., description="Edge type connecting to this node")
     path: list[str] = Field(default_factory=list, description="Sequence of node/edge steps from root disruption")
-    details: dict[str, Any] = Field(default_factory=dict, description="Metadata such as registrants, building, or timing")
+    details: dict[str, Any] = Field(
+        default_factory=dict, description="Metadata such as registrants, building, or timing"
+    )
 
 
 class BlastRadiusRequest(BaseModel):

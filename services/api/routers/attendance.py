@@ -4,20 +4,18 @@ from __future__ import annotations
 
 import uuid
 from typing import Any
+
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from pydantic import BaseModel, Field
 
 from packages.contracts.attendance import (
     AttendanceCredential,
-    AttendanceRecord,
     CredentialType,
-    ReconciliationReport,
     ScanIngestRequest,
     SessionOccupancySignal,
 )
 from packages.contracts.auth import AuthUser
 from packages.contracts.envelope import ResponseEnvelope, make_success_envelope
-from services.api.auth.dependencies import get_current_user
 from services.api.auth.rbac import Permission, require_permission
 from services.workers.attendance.credentials import (
     AttendanceCredentialService,
@@ -40,6 +38,7 @@ _reconciler = AttendanceReconciler()
 # Request Schemas
 # ---------------------------------------------------------------------------
 
+
 class IssueCredentialRequest(BaseModel):
     participant_id: str = Field(..., description="Participant ID")
     event_id: str = Field(default="evt_kbc2026", description="Event ID")
@@ -55,6 +54,7 @@ class ReplayBatchRequest(BaseModel):
 # ---------------------------------------------------------------------------
 # Endpoints
 # ---------------------------------------------------------------------------
+
 
 @router.post(
     "/credentials",
@@ -131,13 +131,15 @@ async def get_session_occupancy(
 # ---------------------------------------------------------------------------
 # Participant Check-In & Excel Roster Store
 # ---------------------------------------------------------------------------
-from datetime import datetime, timezone
-import io
 import csv
+import io
+from datetime import UTC, datetime
+
 from fastapi.responses import StreamingResponse
+
 from packages.contracts.attendance import (
-    ParticipantRegistrationRecord,
     ParticipantCheckInRequest,
+    ParticipantRegistrationRecord,
 )
 
 # Seed with initial realistic records for KBC 2026 Conclave
@@ -226,9 +228,9 @@ async def submit_participant_checkin(
     request: ParticipantCheckInRequest,
 ) -> ResponseEnvelope[ParticipantRegistrationRecord]:
     """Records participant check-in, marks attendance timestamp, and increments live venue occupancy."""
-    now_utc = datetime.now(timezone.utc)
+    now_utc = datetime.now(UTC)
     ist_str = now_utc.strftime("%d-%m-%Y %H:%M:%S IST")
-    
+
     rec_id = f"rec_{uuid.uuid4().hex[:8]}"
     record = ParticipantRegistrationRecord(
         record_id=rec_id,
@@ -274,10 +276,11 @@ async def list_attendance_records(
     if search:
         s = search.lower()
         records = [
-            r for r in records
+            r
+            for r in records
             if s in r.full_name.lower() or s in r.roll_no.lower() or s in r.institution.lower() or s in r.email.lower()
         ]
-    
+
     # Sort latest first
     records.sort(key=lambda r: r.check_in_time, reverse=True)
     return make_success_envelope(data=records, request_id=str(uuid.uuid4()))
@@ -299,42 +302,46 @@ async def export_attendance_excel(
     output = io.StringIO()
     # Write UTF-8 BOM so Excel opens it with perfect character encoding
     output.write("\ufeff")
-    
+
     writer = csv.writer(output, lineterminator="\r\n")
     # Column Headers
-    writer.writerow([
-        "Record ID",
-        "Attendance Time (IST)",
-        "Full Name",
-        "Roll No / Reg ID",
-        "Email Address",
-        "Phone Number",
-        "Institution / University",
-        "Session Name",
-        "Venue / Gate",
-        "Attendance Status",
-        "QR Token Hash",
-        "Notes / Track",
-    ])
+    writer.writerow(
+        [
+            "Record ID",
+            "Attendance Time (IST)",
+            "Full Name",
+            "Roll No / Reg ID",
+            "Email Address",
+            "Phone Number",
+            "Institution / University",
+            "Session Name",
+            "Venue / Gate",
+            "Attendance Status",
+            "QR Token Hash",
+            "Notes / Track",
+        ]
+    )
 
     for r in records:
-        writer.writerow([
-            r.record_id,
-            r.check_in_time_ist or r.check_in_time,
-            r.full_name,
-            r.roll_no,
-            r.email,
-            r.phone,
-            r.institution,
-            r.session_name,
-            r.venue_name,
-            r.status,
-            r.qr_token,
-            r.notes,
-        ])
+        writer.writerow(
+            [
+                r.record_id,
+                r.check_in_time_ist or r.check_in_time,
+                r.full_name,
+                r.roll_no,
+                r.email,
+                r.phone,
+                r.institution,
+                r.session_name,
+                r.venue_name,
+                r.status,
+                r.qr_token,
+                r.notes,
+            ]
+        )
 
     csv_data = output.getvalue().encode("utf-8-sig")
-    now_str = datetime.now(timezone.utc).strftime("%Y%m%d_%H%M%S")
+    now_str = datetime.now(UTC).strftime("%Y%m%d_%H%M%S")
     filename = f"KBC2026_Attendance_Roster_{now_str}.csv"
 
     return StreamingResponse(

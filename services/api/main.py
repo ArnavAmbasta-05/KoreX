@@ -1,7 +1,7 @@
 from __future__ import annotations
 
-import os
 import uuid
+
 from dotenv import load_dotenv
 
 load_dotenv()
@@ -12,7 +12,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from opentelemetry.instrumentation.fastapi import FastAPIInstrumentor
 
-from packages.contracts.envelope import ErrorDetail, ErrorEnvelope, make_error_envelope
+from packages.contracts.envelope import ErrorDetail, make_error_envelope
 from packages.contracts.logging import configure_logging, get_logger
 from packages.contracts.telemetry import setup_telemetry
 from services.api.auth.router import router as auth_router
@@ -22,9 +22,12 @@ from services.api.routers import (
     ai_router,
     attendance_router,
     audit_router,
+    carto_router,
     crowd_router,
     dependencies_router,
     events_router,
+    governance_router,
+    itinerary_router,
     knowledge_router,
     notifications_router,
     notion_router,
@@ -32,16 +35,12 @@ from services.api.routers import (
     planning_router,
     proposals_router,
     resources_router,
+    scenario_router,
     sessions_router,
     transport_router,
     venues_router,
     weather_router,
-    carto_router,
-    scenario_router,
-    governance_router,
-    itinerary_router,
 )
-
 
 # ---------------------------------------------------------------------------
 # Bootstrap observability before the app object is used
@@ -106,10 +105,10 @@ app.include_router(governance_router)
 app.include_router(itinerary_router)
 
 
-
 # ---------------------------------------------------------------------------
 # Standard Error Handlers (TAD §27.1)
 # ---------------------------------------------------------------------------
+
 
 @app.exception_handler(HTTPException)
 async def http_exception_handler(request: Request, exc: HTTPException) -> JSONResponse:
@@ -173,15 +172,18 @@ logger.info("app.started", version=app.version)
 # Root, Health & Static SPA Routes (Supports 1-Service Cloud Deployment)
 # ---------------------------------------------------------------------------
 from pathlib import Path
-from fastapi.staticfiles import StaticFiles
+
 from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
 
 WEB_DIST = Path(__file__).resolve().parent.parent.parent / "apps" / "web" / "dist"
+
 
 @app.get("/health")
 async def health() -> dict[str, str]:
     """Liveness probe."""
     return {"status": "ok"}
+
 
 if WEB_DIST.exists():
     app.mount("/assets", StaticFiles(directory=str(WEB_DIST / "assets")), name="assets")
@@ -195,8 +197,8 @@ if WEB_DIST.exists():
             return FileResponse(file_path)
         return FileResponse(WEB_DIST / "index.html")
 else:
+
     @app.get("/")
     async def root() -> dict[str, str]:
         """Root redirect hint."""
         return {"message": "KoreX API is running. See /docs for OpenAPI spec."}
-

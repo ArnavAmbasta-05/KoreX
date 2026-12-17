@@ -3,14 +3,14 @@
 from __future__ import annotations
 
 import uuid
-from typing import Annotated, Any
+from typing import Annotated
 
-from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request, Response, status
+from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from packages.contracts.auth import AuthUser
 from packages.contracts.entities import EventCreate, EventRead, EventUpdate
-from packages.contracts.envelope import ResponseEnvelope, make_error_envelope, make_success_envelope
+from packages.contracts.envelope import ResponseEnvelope, make_success_envelope
 from packages.domain.database import get_db_session
 from packages.domain.models import Event
 from packages.domain.repository import DomainRepository, EntityNotFoundError, StaleRevisionError

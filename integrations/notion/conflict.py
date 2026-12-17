@@ -8,13 +8,13 @@ Detects stale proposals and concurrency conflicts before bulk Notion commit:
 
 from __future__ import annotations
 
-from typing import Any
 from integrations.notion.adapter import NotionAdapter
 from packages.contracts.notion import NotionConflictReport
 
 
 class StaleNotionProposalConflictError(Exception):
     """Raised when refresh-before-commit finds concurrent remote modifications in Notion."""
+
     def __init__(self, report: NotionConflictReport) -> None:
         super().__init__(f"Commit blocked due to Notion concurrency conflict: {report.reason}")
         self.report = report
@@ -42,13 +42,15 @@ class NotionConflictDetector:
 
             # If remote page has been updated past the baseline timestamp / version
             if remote_last_edited > baseline_timestamp and remote_version > baseline_revision:
-                conflicting_pages.append({
-                    "page_id": page_id,
-                    "remote_version": remote_version,
-                    "baseline_revision": baseline_revision,
-                    "remote_last_edited": remote_last_edited,
-                    "title": remote_page.get("title", ""),
-                })
+                conflicting_pages.append(
+                    {
+                        "page_id": page_id,
+                        "remote_version": remote_version,
+                        "baseline_revision": baseline_revision,
+                        "remote_last_edited": remote_last_edited,
+                        "title": remote_page.get("title", ""),
+                    }
+                )
 
         if conflicting_pages:
             report = NotionConflictReport(

@@ -13,7 +13,7 @@ from packages.contracts.simulation import BranchStatus
 from packages.domain.seed import load_golden_seed
 from services.api.auth.providers import DevLoginProvider
 from services.api.main import app
-from services.workers.simulation.branch_manager import BranchManager, get_branch_manager
+from services.workers.simulation.branch_manager import get_branch_manager
 
 
 def _make_auth_header(role: str = "ops_lead", sub: str = "test-user") -> dict[str, str]:
@@ -177,7 +177,10 @@ class TestProposalAPIWorkflow:
             assert reject_resp.status_code == 200
             rejected_data = reject_resp.json()["data"]
             assert rejected_data["status"] == "rejected"
-            assert rejected_data["rejection_reason"] == "Manual review determined Main Auditorium repair can be completed by 09:30"
+            assert (
+                rejected_data["rejection_reason"]
+                == "Manual review determined Main Auditorium repair can be completed by 09:30"
+            )
             assert rejected_data["commit_result"] is None
 
     @pytest.mark.asyncio
@@ -186,7 +189,7 @@ class TestProposalAPIWorkflow:
         async with AsyncClient(transport=transport, base_url="http://test") as client:
             # Volunteer role cannot approve proposals (only proposal:read)
             headers = _make_auth_header("volunteer")
-            body = {
+            body = {  # noqa: F841
                 "event_id": "evt_kbc2026",
                 "unavailable_venue_id": "ven_main_aud",
                 "reason": "Ceiling AC leak",

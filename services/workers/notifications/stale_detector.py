@@ -32,7 +32,7 @@ class StaleCommunicationDetector:
             ),
             StaleCommunicationItem(
                 channel_or_location="Gate 1 Campus 6 Digital Display",
-                superseded_entity=f"Main Auditorium Directional Arrow",
+                superseded_entity="Main Auditorium Directional Arrow",
                 superseded_by="Open Air Theatre Lawn Entrance",
                 message_snippet="Keynote / Main Event -> Follow Green Line to Main Auditorium",
                 risk_severity="HIGH",
@@ -40,7 +40,7 @@ class StaleCommunicationDetector:
             ),
             StaleCommunicationItem(
                 channel_or_location="Gate 3 Printed Information Kiosk",
-                superseded_entity=f"Main Auditorium Schedule Standee",
+                superseded_entity="Main Auditorium Schedule Standee",
                 superseded_by="Open Air Theatre & Campus 7 Aud",
                 message_snippet="Printed schedule placard lists Main Auditorium for all Day 1 sessions",
                 risk_severity="MEDIUM",

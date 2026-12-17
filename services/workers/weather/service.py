@@ -3,8 +3,10 @@
 from __future__ import annotations
 
 import logging
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Any
+
+import httpx
 
 from packages.contracts.weather import (
     WeatherAlertLevel,
@@ -13,8 +15,6 @@ from packages.contracts.weather import (
     WeatherSignal,
     WeatherThresholdConfig,
 )
-
-import httpx
 
 logger = logging.getLogger("korex.weather")
 
@@ -35,24 +35,28 @@ class WeatherService:
                 resp = await client.get(url)
                 if resp.status_code == 200:
                     data = resp.json().get("current", {})
-                    return self.normalize_openmeteo_feed({
-                        "zone": "campus_6_oat",
-                        "precipitation": data.get("precipitation", 0.0),
-                        "wind_speed_10m": data.get("wind_speed_10m", 8.0),
-                        "temperature_2m": data.get("temperature_2m", 28.5),
-                        "cape_lightning_index": 5,
-                    })
+                    return self.normalize_openmeteo_feed(
+                        {
+                            "zone": "campus_6_oat",
+                            "precipitation": data.get("precipitation", 0.0),
+                            "wind_speed_10m": data.get("wind_speed_10m", 8.0),
+                            "temperature_2m": data.get("temperature_2m", 28.5),
+                            "cape_lightning_index": 5,
+                        }
+                    )
         except Exception as exc:
             logger.warning("Live weather fetch fallback: %s", exc)
 
         # Fallback to standard clear-sky signal
-        return self.normalize_openmeteo_feed({
-            "zone": "campus_6_oat",
-            "precipitation": 0.0,
-            "wind_speed_10m": 8.0,
-            "temperature_2m": 29.0,
-            "cape_lightning_index": 0,
-        })
+        return self.normalize_openmeteo_feed(
+            {
+                "zone": "campus_6_oat",
+                "precipitation": 0.0,
+                "wind_speed_10m": 8.0,
+                "temperature_2m": 29.0,
+                "cape_lightning_index": 0,
+            }
+        )
 
     def normalize_imd_feed(self, raw_imd: dict[str, Any]) -> WeatherSignal:
         """Normalizes raw IMD Met Centre Bhubaneswar payload to standard WeatherSignal (WX-003)."""
@@ -152,7 +156,7 @@ class WeatherService:
         backup_indoor_venues: list[dict[str, Any]],
     ) -> WeatherBranchProposal:
         """Generates a secondary weather simulation branch for outdoor disruptions (WX-006, AT-02).
-        
+
         Handles chained scenarios (e.g. sessions already relocated to OAT now needing secondary relocation).
         """
         needs_relocation, hazard_desc = self.evaluate_hazard(signal)
@@ -175,14 +179,16 @@ class WeatherService:
             else:
                 target_venue_id = "ven_multipurpose_hall_c6"
 
-            relocated_sessions.append({
-                "session_id": sess.get("session_id", sess.get("id")),
-                "session_name": sess.get("title", sess.get("name", "Disrupted Session")),
-                "previous_venue_id": orig_venue,
-                "new_venue_id": target_venue_id,
-                "reason": f"Weather hazard relocation ({signal.hazard_type.value})",
-                "relocated_at": datetime.now(timezone.utc).isoformat(),
-            })
+            relocated_sessions.append(
+                {
+                    "session_id": sess.get("session_id", sess.get("id")),
+                    "session_name": sess.get("title", sess.get("name", "Disrupted Session")),
+                    "previous_venue_id": orig_venue,
+                    "new_venue_id": target_venue_id,
+                    "reason": f"Weather hazard relocation ({signal.hazard_type.value})",
+                    "relocated_at": datetime.now(UTC).isoformat(),
+                }
+            )
 
         branch = WeatherBranchProposal(
             parent_plan_id=parent_plan_id,

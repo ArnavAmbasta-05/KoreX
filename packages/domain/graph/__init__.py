@@ -9,10 +9,10 @@ from packages.domain.graph.soft_edges import (
 )
 
 __all__ = [
-    "build_edges_from_seed",
-    "populate_graph_from_seed",
     "BlastRadiusEngine",
     "SpeakerEvaluationResult",
     "VolunteerEvaluationResult",
+    "build_edges_from_seed",
+    "populate_graph_from_seed",
     "reevaluate_speakers_after_venue_resolution",
 ]

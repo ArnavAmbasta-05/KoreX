@@ -7,7 +7,6 @@ Formulates volunteer shift reallocation as a Constraint Satisfaction Problem:
 
 from __future__ import annotations
 
-from typing import Any
 from ortools.sat.python import cp_model
 
 from packages.contracts.planning import (
@@ -15,7 +14,7 @@ from packages.contracts.planning import (
     VolunteerAssignmentChange,
     VolunteerReallocationResult,
 )
-from packages.domain.seed import GoldenSeed, Volunteer, VolunteerStatus, load_golden_seed
+from packages.domain.seed import GoldenSeed, VolunteerStatus, load_golden_seed
 from services.workers.optimization.config import RuleConfig, get_rule_config
 
 
@@ -47,12 +46,12 @@ class VolunteerSolver:
         ]
 
         volunteers = seed.volunteers
-        vol_by_id = {v.staff_id: v for v in volunteers}
+        vol_by_id = {v.staff_id: v for v in volunteers}  # noqa: F841
 
         # Decision variables: x[v, req_idx] in {0, 1}
         x: dict[tuple[str, int], cp_model.IntVar] = {}
         for v in volunteers:
-            for req_idx, (s_id, r_name, sk, count, v_id, v_name) in enumerate(requirements):
+            for req_idx, (s_id, r_name, sk, count, v_id, v_name) in enumerate(requirements):  # noqa: B007
                 # Skill matching constraint
                 if v.skill == sk:
                     x[(v.staff_id, req_idx)] = model.NewBoolVar(f"x_{v.staff_id}_{req_idx}")
@@ -60,7 +59,7 @@ class VolunteerSolver:
                     x[(v.staff_id, req_idx)] = model.NewConstant(0)
 
         # Each requirement must have exactly the required headcount
-        for req_idx, (s_id, r_name, sk, count, v_id, v_name) in enumerate(requirements):
+        for req_idx, (s_id, r_name, sk, count, v_id, v_name) in enumerate(requirements):  # noqa: B007
             model.Add(sum(x[(v.staff_id, req_idx)] for v in volunteers) == count)
 
         # Each volunteer can be assigned to at most 1 new requirement

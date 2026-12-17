@@ -7,15 +7,14 @@ Guarantees that simulation branches NEVER mutate baseline operational state unti
 from __future__ import annotations
 
 import logging
-from datetime import datetime, timezone
-from typing import Any
+from datetime import UTC, datetime
 
 from packages.contracts.simulation import (
     BranchStatus,
     ChangeProposal,
     ProposalSimulateRequest,
 )
-from packages.domain.seed import GoldenSeed, load_golden_seed
+from packages.domain.seed import GoldenSeed
 from services.workers.simulation.proposal_assembler import ProposalAssembler
 
 logger = logging.getLogger(__name__)
@@ -85,7 +84,7 @@ class BranchManager:
         if expected_version is not None and proposal.version != expected_version:
             raise ValueError(f"Stale revision conflict: expected version {expected_version}, found {proposal.version}")
 
-        now_iso = datetime.now(timezone.utc).isoformat()
+        now_iso = datetime.now(UTC).isoformat()
         commit_result = {
             "committed_at": now_iso,
             "committed_by": actor_id,

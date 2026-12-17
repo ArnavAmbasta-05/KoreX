@@ -6,8 +6,6 @@ the system returns an explicit INFEASIBLE result, logs exact unmet constraints, 
 
 from __future__ import annotations
 
-from typing import Any
-
 from packages.contracts.planning import (
     InfeasibleResolutionResult,
     ManualActionOption,
@@ -50,7 +48,7 @@ class InfeasibleResolutionHandler:
             ManualActionOption(
                 rank=2,
                 title="Convert to Live-Stream Overflow Room",
-                description=f"Host key attendees in highest capacity hall and broadcast low-latency video feed to secondary hall.",
+                description="Host key attendees in highest capacity hall and broadcast low-latency video feed to secondary hall.",
                 tradeoffs="Remote attendees cannot interact directly with stage.",
             ),
             ManualActionOption(

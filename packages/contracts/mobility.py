@@ -3,9 +3,9 @@
 from __future__ import annotations
 
 import uuid
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from enum import StrEnum
-from typing import Any
+
 from pydantic import BaseModel, Field
 
 
@@ -62,14 +62,14 @@ class Trip(BaseModel):
     allocated_passenger_count: int = 0
     status: TripStatus = TripStatus.SCHEDULED
     source: str = "SCHEDULED_DISPATCH"
-    timestamp: str = Field(default_factory=lambda: datetime.now(timezone.utc).isoformat())
+    timestamp: str = Field(default_factory=lambda: datetime.now(UTC).isoformat())
 
 
 class TransportDisruptionEvent(BaseModel):
     disruption_id: str = Field(default_factory=lambda: f"dis_trn_{uuid.uuid4().hex[:8]}")
     vehicle_id: str
     reason: str
-    reported_at: str = Field(default_factory=lambda: datetime.now(timezone.utc).isoformat())
+    reported_at: str = Field(default_factory=lambda: datetime.now(UTC).isoformat())
 
 
 class VehicleTask(BaseModel):
@@ -91,7 +91,7 @@ class TransportNotice(BaseModel):
     vehicle_assigned: str
     effective_time: str
     instructions: str
-    timestamp: str = Field(default_factory=lambda: datetime.now(timezone.utc).isoformat())
+    timestamp: str = Field(default_factory=lambda: datetime.now(UTC).isoformat())
 
 
 class TransportReallocationPlan(BaseModel):
@@ -102,5 +102,5 @@ class TransportReallocationPlan(BaseModel):
     recalculated_capacity: int
     vehicle_tasks: list[VehicleTask] = Field(default_factory=list)
     passenger_notices: list[TransportNotice] = Field(default_factory=list)
-    created_at: str = Field(default_factory=lambda: datetime.now(timezone.utc).isoformat())
+    created_at: str = Field(default_factory=lambda: datetime.now(UTC).isoformat())
     status: str = "PROPOSED"
