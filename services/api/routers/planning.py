@@ -3,8 +3,8 @@
 from __future__ import annotations
 
 import uuid
-from typing import Any
-from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
+
+from fastapi import APIRouter, Depends, Request
 
 from packages.contracts.auth import AuthUser
 from packages.contracts.envelope import ResponseEnvelope, make_success_envelope
@@ -14,7 +14,7 @@ from packages.contracts.planning import (
     VenueResolutionResult,
     VolunteerReallocationResult,
 )
-from packages.domain.seed import GoldenSeed, load_golden_seed
+from packages.domain.seed import load_golden_seed
 from services.api.auth.dependencies import get_current_user
 from services.api.auth.rbac import Permission, require_permission
 from services.workers.optimization.infeasible import InfeasibleResolutionHandler

@@ -7,8 +7,7 @@ Flags tasks with slack <= 0m as AT RISK and generates role escalations.
 
 from __future__ import annotations
 
-from datetime import datetime, time, timedelta
-from typing import Any
+from datetime import datetime
 
 from packages.contracts.planning import (
     EscalationItem,
@@ -19,7 +18,6 @@ from packages.contracts.planning import (
 )
 from packages.domain.seed import GoldenSeed, load_golden_seed
 from services.workers.optimization.config import RuleConfig, get_rule_config
-
 
 # Task raw definitions representing operational actions following the golden disruption
 _RAW_TASKS = [

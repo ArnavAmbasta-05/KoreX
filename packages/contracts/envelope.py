@@ -18,8 +18,8 @@ All API endpoints return JSON conforming to ResponseEnvelope[T]:
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
-from typing import Any, Generic, TypeVar
+from datetime import UTC, datetime
+from typing import Generic, TypeVar
 
 from pydantic import BaseModel, Field
 
@@ -36,7 +36,7 @@ class MetaEnvelope(BaseModel):
     limit: int | None = Field(default=None, description="Items per page")
     total: int | None = Field(default=None, description="Total count matching filter")
     timestamp: str = Field(
-        default_factory=lambda: datetime.now(timezone.utc).isoformat(),
+        default_factory=lambda: datetime.now(UTC).isoformat(),
         description="ISO-8601 UTC timestamp",
     )
 
@@ -54,7 +54,9 @@ class ErrorEnvelope(BaseModel):
 
     code: str = Field(..., description="Standardized error code (e.g. STALE_REVISION, NOT_FOUND, PERMISSION_DENIED)")
     message: str = Field(..., description="Human-readable error description")
-    details: list[ErrorDetail] = Field(default_factory=list, description="Specific field validation or constraint details")
+    details: list[ErrorDetail] = Field(
+        default_factory=list, description="Specific field validation or constraint details"
+    )
 
 
 class ResponseEnvelope(BaseModel, Generic[T]):

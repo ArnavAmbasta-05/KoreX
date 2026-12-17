@@ -9,9 +9,10 @@ Implements:
 from __future__ import annotations
 
 import uuid
-from typing import Any, Generic, Sequence, TypeVar
+from collections.abc import Sequence
+from typing import Any, Generic, TypeVar
 
-from sqlalchemy import delete, func, select, update
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from packages.domain.models import AuditRecord, Base
@@ -33,6 +34,7 @@ class StaleRevisionError(Exception):
 
 class EntityNotFoundError(Exception):
     """Raised when requested entity is not found within the event scope."""
+
     pass
 
 
@@ -64,11 +66,11 @@ class DomainRepository(Generic[T]):
         event_id: str | None = None,
     ) -> T | None:
         """Fetch an entity by primary key with optional event tenant check."""
-        pk_column = list(self.model_class.__table__.primary_key.columns)[0]
+        pk_column = list(self.model_class.__table__.primary_key.columns)[0]  # noqa: RUF015
         query = select(self.model_class).where(pk_column == entity_id)
 
         if event_id is not None and hasattr(self.model_class, "event_id"):
-            query = query.where(getattr(self.model_class, "event_id") == event_id)
+            query = query.where(self.model_class.event_id == event_id)
 
         result = await self.session.execute(query)
         return result.scalars().first()
@@ -86,8 +88,8 @@ class DomainRepository(Generic[T]):
         count_query = select(func.count()).select_from(self.model_class)
 
         if event_id is not None and hasattr(self.model_class, "event_id"):
-            query = query.where(getattr(self.model_class, "event_id") == event_id)
-            count_query = count_query.where(getattr(self.model_class, "event_id") == event_id)
+            query = query.where(self.model_class.event_id == event_id)
+            count_query = count_query.where(self.model_class.event_id == event_id)
 
         if filters:
             for key, val in filters.items():
@@ -115,7 +117,7 @@ class DomainRepository(Generic[T]):
         self.session.add(entity)
         await self.session.flush()
 
-        pk_column = list(self.model_class.__table__.primary_key.columns)[0]
+        pk_column = list(self.model_class.__table__.primary_key.columns)[0]  # noqa: RUF015
         entity_id = str(getattr(entity, pk_column.name))
 
         # Record audit log
@@ -156,12 +158,12 @@ class DomainRepository(Generic[T]):
 
         # Optimistic concurrency check (AT-06)
         if hasattr(entity, "revision"):
-            current_rev = getattr(entity, "revision")
+            current_rev = entity.revision
             if expected_revision is not None and expected_revision != current_rev:
                 raise StaleRevisionError(expected_revision=expected_revision, current_revision=current_rev)
 
             # Bump revision on write (TAD §18.2)
-            setattr(entity, "revision", current_rev + 1)
+            entity.revision = current_rev + 1
 
         # Apply updates
         for key, val in updates.items():

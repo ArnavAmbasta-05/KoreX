@@ -9,6 +9,7 @@ from __future__ import annotations
 import json
 import os
 from typing import Any
+
 import httpx
 from dotenv import load_dotenv
 
@@ -40,11 +41,7 @@ class CartoMCPAdapter:
 
     def _parse_sse_or_json(self, raw_text: str) -> dict[str, Any]:
         """Parses SSE data payload or direct JSON response."""
-        lines = [
-            line[6:].strip()
-            for line in raw_text.split("\n")
-            if line.startswith("data:") and line[6:].strip()
-        ]
+        lines = [line[6:].strip() for line in raw_text.split("\n") if line.startswith("data:") and line[6:].strip()]
         for line in lines:
             try:
                 return json.loads(line)

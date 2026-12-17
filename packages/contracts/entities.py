@@ -11,10 +11,10 @@ from typing import Any
 
 from pydantic import BaseModel, ConfigDict, Field
 
-
 # ---------------------------------------------------------------------------
 # Enums
 # ---------------------------------------------------------------------------
+
 
 class VenueType(StrEnum):
     INDOOR = "indoor"
@@ -72,6 +72,7 @@ class NotificationChannel(StrEnum):
 # Base & Metadata
 # ---------------------------------------------------------------------------
 
+
 class EntityBase(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
@@ -79,6 +80,7 @@ class EntityBase(BaseModel):
 # ---------------------------------------------------------------------------
 # Event Schemas
 # ---------------------------------------------------------------------------
+
 
 class EventCreate(BaseModel):
     event_id: str = Field(..., description="Canonical event ID (e.g. evt_kbc2026)")
@@ -115,6 +117,7 @@ class EventRead(EntityBase):
 # ---------------------------------------------------------------------------
 # Venue Schemas
 # ---------------------------------------------------------------------------
+
 
 class VenueCreate(BaseModel):
     venue_id: str = Field(..., description="Canonical venue ID (e.g. ven_main_aud)")
@@ -153,6 +156,7 @@ class VenueRead(EntityBase):
 # ---------------------------------------------------------------------------
 # Session Schemas
 # ---------------------------------------------------------------------------
+
 
 class SessionCreate(BaseModel):
     session_id: str = Field(..., description="Canonical session ID (e.g. ses_opening)")
@@ -201,6 +205,7 @@ class SessionRead(EntityBase):
 # Participant & Volunteer Schemas
 # ---------------------------------------------------------------------------
 
+
 class ParticipantCreate(BaseModel):
     participant_id: str = Field(..., description="Canonical participant ID (e.g. spk_dr_mehra)")
     event_id: str
@@ -248,6 +253,7 @@ class ParticipantRead(EntityBase):
 # Resource Schemas
 # ---------------------------------------------------------------------------
 
+
 class ResourceCreate(BaseModel):
     resource_id: str = Field(..., description="Canonical resource ID (e.g. res_stage_light)")
     event_id: str
@@ -288,6 +294,7 @@ class ResourceRead(EntityBase):
 # ---------------------------------------------------------------------------
 # Audit Record Schemas (Append-only)
 # ---------------------------------------------------------------------------
+
 
 class AuditRecordRead(EntityBase):
     audit_id: str

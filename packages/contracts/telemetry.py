@@ -9,14 +9,13 @@ entry point.
 from __future__ import annotations
 
 import os
-from typing import Optional
 
 from opentelemetry import metrics, trace
 from opentelemetry.sdk.metrics import MeterProvider
 from opentelemetry.sdk.metrics.export import PeriodicExportingMetricReader
 from opentelemetry.sdk.resources import Resource
 from opentelemetry.sdk.trace import TracerProvider
-from opentelemetry.sdk.trace.export import BatchSpanProcessor, ConsoleSpanExporter
+from opentelemetry.sdk.trace.export import BatchSpanProcessor
 
 try:
     from opentelemetry.exporter.otlp.proto.grpc.trace_exporter import (  # type: ignore[import-not-found]
@@ -43,8 +42,8 @@ def setup_telemetry(
     service_name: str,
     *,
     service_version: str = "0.1.0",
-    environment: Optional[str] = None,
-    otlp_endpoint: Optional[str] = None,
+    environment: str | None = None,
+    otlp_endpoint: str | None = None,
 ) -> None:
     """Bootstrap OpenTelemetry for *service_name*.
 
@@ -61,15 +60,13 @@ def setup_telemetry(
         gRPC endpoint for the OTLP exporter.  Falls back to
         ``OTEL_EXPORTER_OTLP_ENDPOINT``, then ``"http://localhost:4317"``.
     """
-    global _INITIALISED  # noqa: PLW0603
+    global _INITIALISED
     if _INITIALISED:
         return
     _INITIALISED = True
 
     env = environment or os.getenv("DEPLOYMENT_ENVIRONMENT", "development")
-    endpoint = otlp_endpoint or os.getenv(
-        "OTEL_EXPORTER_OTLP_ENDPOINT", "http://localhost:4317"
-    )
+    endpoint = otlp_endpoint or os.getenv("OTEL_EXPORTER_OTLP_ENDPOINT", "http://localhost:4317")  # noqa: F841
 
     resource = Resource.create(
         {

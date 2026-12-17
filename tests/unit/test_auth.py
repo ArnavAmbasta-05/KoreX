@@ -2,11 +2,6 @@
 
 from __future__ import annotations
 
-import os
-import time
-from datetime import datetime, timedelta, timezone
-from unittest.mock import patch
-
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
@@ -15,17 +10,17 @@ from jose import jwt
 from packages.contracts.auth import AuthProvider, AuthUser
 from services.api.auth.dependencies import get_current_user
 from services.api.auth.providers import (
-    DevLoginProvider,
-    OIDCProviderStub,
     _DEFAULT_ALGORITHM,
     _DEFAULT_SECRET,
+    DevLoginProvider,
+    OIDCProviderStub,
 )
 from services.api.auth.router import router as auth_router
-
 
 # ---------------------------------------------------------------------------
 # Fixtures
 # ---------------------------------------------------------------------------
+
 
 @pytest.fixture(autouse=True)
 def _dev_env(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -59,6 +54,7 @@ def client(app: FastAPI) -> TestClient:
 # AuthUser model tests
 # ---------------------------------------------------------------------------
 
+
 class TestAuthUser:
     def test_create_minimal(self) -> None:
         user = AuthUser(user_id="u1", email="a@b.com", name="A")
@@ -82,6 +78,7 @@ class TestAuthUser:
 # Protocol conformance
 # ---------------------------------------------------------------------------
 
+
 class TestProtocolConformance:
     def test_dev_provider_satisfies_protocol(self) -> None:
         assert isinstance(DevLoginProvider(), AuthProvider)
@@ -93,6 +90,7 @@ class TestProtocolConformance:
 # ---------------------------------------------------------------------------
 # DevLoginProvider tests
 # ---------------------------------------------------------------------------
+
 
 class TestDevLoginProvider:
     def test_create_token_returns_string(self, provider: DevLoginProvider) -> None:
@@ -168,6 +166,7 @@ class TestDevLoginProvider:
 # OIDCProviderStub tests
 # ---------------------------------------------------------------------------
 
+
 class TestOIDCProviderStub:
     @pytest.mark.asyncio
     async def test_verify_raises(self) -> None:
@@ -185,6 +184,7 @@ class TestOIDCProviderStub:
 # ---------------------------------------------------------------------------
 # FastAPI dependency + endpoint tests
 # ---------------------------------------------------------------------------
+
 
 class TestGetCurrentUser:
     def test_missing_token_returns_401(self, client: TestClient) -> None:
@@ -210,19 +210,20 @@ class TestGetCurrentUser:
 
 class TestDevLoginEndpoint:
     def test_dev_login_success(self, client: TestClient) -> None:
-        resp = client.post("/auth/dev/login", json={
-            "email": "dev@test.com",
-            "roles": ["event_commander"],
-            "event_id": "evt-1",
-        })
+        resp = client.post(
+            "/auth/dev/login",
+            json={
+                "email": "dev@test.com",
+                "roles": ["event_commander"],
+                "event_id": "evt-1",
+            },
+        )
         assert resp.status_code == 200
         data = resp.json()
         assert data["token_type"] == "bearer"
         assert len(data["access_token"]) > 0
 
-    def test_dev_login_blocked_in_production(
-        self, client: TestClient, monkeypatch: pytest.MonkeyPatch
-    ) -> None:
+    def test_dev_login_blocked_in_production(self, client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
         monkeypatch.setenv("APP_ENV", "production")
         resp = client.post("/auth/dev/login", json={"email": "x@t.com"})
         assert resp.status_code == 403

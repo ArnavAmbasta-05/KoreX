@@ -3,13 +3,13 @@
 from __future__ import annotations
 
 from typing import Any
-from fastapi import APIRouter, HTTPException, Query
+
+from fastapi import APIRouter, Query
 from pydantic import BaseModel, Field
 
 from packages.contracts.weather import (
     WeatherBranchProposal,
     WeatherSignal,
-    WeatherThresholdConfig,
 )
 from services.workers.weather.service import WeatherService
 

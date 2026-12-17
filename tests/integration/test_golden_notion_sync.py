@@ -13,16 +13,15 @@ from __future__ import annotations
 
 import hashlib
 import hmac
-import pytest
+
 import httpx
+import pytest
 
 from integrations.notion import (
     NotionAdapter,
     NotionCommitExecutor,
     NotionCommitPlanBuilder,
-    NotionConflictDetector,
     NotionDLQManager,
-    NotionRateLimiter,
     NotionWebhookReceiver,
     NotionWebhookVerificationError,
     StaleNotionProposalConflictError,
@@ -57,7 +56,6 @@ class TestNotionAdapterContract:
         assert len(changes) >= 4
         assert cursor.workspace_id == adapter.config.workspace_id
         assert cursor.last_synced_at is not None
-
 
     def test_adapter_error_translation(self) -> None:
         adapter = NotionAdapter()
@@ -262,6 +260,7 @@ class TestNotionHTTPAPI:
                 "signature": "test_sig",
             }
             import json
+
             raw_bytes = json.dumps(webhook_body).encode("utf-8")
             valid_sig = hmac.new(b"test_notion_webhook_secret", raw_bytes, hashlib.sha256).hexdigest()
 

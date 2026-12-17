@@ -3,9 +3,10 @@
 from __future__ import annotations
 
 import uuid
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from enum import StrEnum
 from typing import Any
+
 from pydantic import BaseModel, Field
 
 
@@ -19,8 +20,9 @@ class NotionOperationType(StrEnum):
 
 class NotionSyncCursor(BaseModel):
     """Cursor tracking position in Notion changelog."""
+
     cursor_id: str = Field(default_factory=lambda: f"cur_{uuid.uuid4().hex[:8]}")
-    last_synced_at: str = Field(default_factory=lambda: datetime.now(timezone.utc).isoformat())
+    last_synced_at: str = Field(default_factory=lambda: datetime.now(UTC).isoformat())
     last_edited_time: str | None = None
     workspace_id: str = "ws_notion_kbc2026_sandbox"
     database_cursors: dict[str, str] = Field(default_factory=dict)
@@ -28,6 +30,7 @@ class NotionSyncCursor(BaseModel):
 
 class NotionPageChange(BaseModel):
     """Normalized page change retrieved from Notion."""
+
     page_id: str
     database_id: str
     entity_type: str  # venues, sessions, volunteers, tasks, proposals
@@ -40,6 +43,7 @@ class NotionPageChange(BaseModel):
 
 class NotionWriteOperation(BaseModel):
     """Atomic write operation in a write plan."""
+
     operation_id: str = Field(default_factory=lambda: f"op_{uuid.uuid4().hex[:8]}")
     idempotency_key: str = Field(default_factory=lambda: f"idem_{uuid.uuid4().hex[:12]}")
     op_type: NotionOperationType
@@ -52,16 +56,18 @@ class NotionWriteOperation(BaseModel):
 
 class NotionWritePlan(BaseModel):
     """Structured collection of outbound Notion writes derived from an approved proposal."""
+
     plan_id: str = Field(default_factory=lambda: f"nplan_{uuid.uuid4().hex[:8]}")
     proposal_id: str
     event_id: str
     operations: list[NotionWriteOperation] = Field(default_factory=list)
-    created_at: str = Field(default_factory=lambda: datetime.now(timezone.utc).isoformat())
+    created_at: str = Field(default_factory=lambda: datetime.now(UTC).isoformat())
     target_workspace: str = "ws_notion_kbc2026_sandbox"
 
 
 class NotionWriteResult(BaseModel):
     """Summary of executed write plan."""
+
     plan_id: str
     total_operations: int
     successful_operations: int
@@ -75,15 +81,17 @@ class NotionWriteResult(BaseModel):
 
 class NotionVerificationResult(BaseModel):
     """Post-write verification result across operation IDs."""
+
     verified: bool
     verified_count: int
     missing_count: int
     missing_ids: list[str] = Field(default_factory=list)
-    checked_at: str = Field(default_factory=lambda: datetime.now(timezone.utc).isoformat())
+    checked_at: str = Field(default_factory=lambda: datetime.now(UTC).isoformat())
 
 
 class NotionHealthStatus(BaseModel):
     """Notion adapter health probe result."""
+
     status: str  # HEALTHY, DEGRADED, UNREACHABLE
     workspace_id: str
     latency_ms: float
@@ -93,11 +101,12 @@ class NotionHealthStatus(BaseModel):
     bot_name: str | None = None
     bot_id: str | None = None
     live_connected: bool = False
-    timestamp: str = Field(default_factory=lambda: datetime.now(timezone.utc).isoformat())
+    timestamp: str = Field(default_factory=lambda: datetime.now(UTC).isoformat())
 
 
 class NotionConflictReport(BaseModel):
     """Conflict report from refresh-before-commit verification."""
+
     has_conflict: bool
     conflicting_pages: list[dict[str, Any]] = Field(default_factory=list)
     reason: str | None = None
@@ -107,10 +116,11 @@ class NotionConflictReport(BaseModel):
 
 class NotionWebhookPayload(BaseModel):
     """Inbound webhook notification from Notion."""
+
     event_id: str
     event_type: str  # page.created, page.updated, page.deleted
     page_id: str
     database_id: str | None = None
     workspace_id: str
-    timestamp: str = Field(default_factory=lambda: datetime.now(timezone.utc).isoformat())
+    timestamp: str = Field(default_factory=lambda: datetime.now(UTC).isoformat())
     signature: str | None = None

@@ -7,7 +7,6 @@ and schedule resolution is proposed.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Any
 
 from packages.domain.seed import GoldenSeed, load_golden_seed
 

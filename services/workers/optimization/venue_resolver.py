@@ -6,8 +6,6 @@ Retains explicit human-readable rejection reasons for full explainability.
 
 from __future__ import annotations
 
-from typing import Any
-
 from packages.contracts.planning import (
     SessionVenueAssignment,
     SolverStatus,
@@ -145,12 +143,8 @@ class VenueResolver:
                 total_rejections += len(rejections)
 
         # Soft re-evaluation of speakers based on new venue assignments
-        session_new_building = {
-            a.session_id: a.new_venue_building for a in assignments
-        }
-        session_new_name = {
-            a.session_id: a.session_name for a in assignments
-        }
+        session_new_building = {a.session_id: a.new_venue_building for a in assignments}
+        session_new_name = {a.session_id: a.session_name for a in assignments}
 
         speaker_reevaluations: list[SpeakerReevalItem] = []
         for speaker in seed.speakers:

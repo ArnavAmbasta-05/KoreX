@@ -13,7 +13,6 @@ from packages.contracts.planning import SolverStatus
 from packages.domain.seed import load_golden_seed
 from services.api.auth.providers import DevLoginProvider
 from services.api.main import app
-from services.workers.optimization.config import get_rule_config
 from services.workers.optimization.infeasible import InfeasibleResolutionHandler
 from services.workers.optimization.task_planner import TaskPlanner
 from services.workers.optimization.venue_resolver import VenueResolver
@@ -201,7 +200,9 @@ class TestPlanningAPI:
         transport = ASGITransport(app=app)
         async with AsyncClient(transport=transport, base_url="http://test") as client:
             headers = _make_auth_header("ops_lead")
-            resp = await client.post("/api/v1/planning/resolve-venues?unavailable_venue_id=ven_main_aud", headers=headers)
+            resp = await client.post(
+                "/api/v1/planning/resolve-venues?unavailable_venue_id=ven_main_aud", headers=headers
+            )
             assert resp.status_code == 200
             data = resp.json()["data"]
             assert data["status"] == "optimal"

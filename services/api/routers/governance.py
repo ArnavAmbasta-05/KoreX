@@ -8,7 +8,7 @@ demonstrable without a database) and every attempt is auditable.
 from __future__ import annotations
 
 import uuid
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from fastapi import APIRouter, Depends, Request
 from pydantic import BaseModel, Field
@@ -69,7 +69,7 @@ async def cancel_event(
         reason=body.reason,
         cancelled_by=user.user_id,
         cancelled_by_role="super_admin",
-        cancelled_at=datetime.now(timezone.utc).isoformat(),
+        cancelled_at=datetime.now(UTC).isoformat(),
     )
     _cancellations.append(record)
     return make_success_envelope(

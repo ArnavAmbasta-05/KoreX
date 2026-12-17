@@ -7,6 +7,7 @@ within ≤ 5.0 seconds.
 from __future__ import annotations
 
 import time as _pytime
+
 import pytest
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -20,7 +21,7 @@ async def test_5000_edge_blast_radius_performance(db_session: AsyncSession) -> N
     event_id = "evt_perf_benchmark"
     num_nodes = 500
     edges_per_node = 10
-    total_edges = num_nodes * edges_per_node  # 5,000 edges
+    total_edges = num_nodes * edges_per_node  # 5,000 edges  # noqa: F841
 
     # Create synthetic connected DAG
     edge_objects: list[DependencyEdge] = []

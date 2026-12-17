@@ -71,6 +71,7 @@ async def db_session(test_engine) -> AsyncGenerator[AsyncSession, None]:
 @pytest.fixture()
 async def async_client(test_engine, db_session) -> AsyncGenerator[AsyncClient, None]:
     """Provide AsyncClient with DB session override."""
+
     async def _get_test_db():
         yield db_session
 

@@ -2,17 +2,15 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from enum import StrEnum
 from typing import Any
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, Field
 
 from packages.contracts.planning import (
     EscalationItem,
     PlannedTask,
-    SolverStatus,
-    SpeakerReevalItem,
     VenueResolutionResult,
     VolunteerReallocationResult,
 )
@@ -98,7 +96,7 @@ class ChangeProposal(BaseModel):
     baseline_revision: int
     version: int = 1
     status: BranchStatus = BranchStatus.BRANCH_ONLY
-    created_at: str = Field(default_factory=lambda: datetime.now(timezone.utc).isoformat())
+    created_at: str = Field(default_factory=lambda: datetime.now(UTC).isoformat())
     created_by: str
     trigger: ChangeProposalTrigger
     blast_radius_summary: dict[str, Any]

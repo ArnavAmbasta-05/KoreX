@@ -3,20 +3,18 @@
 from __future__ import annotations
 
 import uuid
-from typing import Any
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+
+from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel, Field
 
 from packages.contracts.auth import AuthUser
 from packages.contracts.envelope import ResponseEnvelope, make_success_envelope
 from packages.contracts.mobility import (
     Route,
-    Stop,
     TransportReallocationPlan,
     Trip,
     Vehicle,
 )
-from services.api.auth.dependencies import get_current_user
 from services.api.auth.rbac import Permission, require_permission
 from services.workers.transport.service import TransportService
 
@@ -29,6 +27,7 @@ _transport_service = TransportService()
 # Request Schemas
 # ---------------------------------------------------------------------------
 
+
 class DisruptionRequest(BaseModel):
     vehicle_id: str = Field(default="veh_shuttle_02", description="Disrupted vehicle ID")
     reason: str = Field(default="Battery management system warning", description="Disruption reason")
@@ -37,6 +36,7 @@ class DisruptionRequest(BaseModel):
 # ---------------------------------------------------------------------------
 # Endpoints
 # ---------------------------------------------------------------------------
+
 
 @router.get(
     "/vehicles",

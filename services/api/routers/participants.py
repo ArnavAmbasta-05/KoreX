@@ -81,7 +81,9 @@ async def create_participant(
     repo = DomainRepository(Participant, db)
     existing = await repo.get_by_id(body.participant_id, event_id=body.event_id)
     if existing:
-        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=f"Participant {body.participant_id} already exists")
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT, detail=f"Participant {body.participant_id} already exists"
+        )
 
     participant = Participant(
         participant_id=body.participant_id,

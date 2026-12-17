@@ -6,19 +6,20 @@ histograms that middleware or route handlers can update.
 
 from __future__ import annotations
 
+import time
+from collections.abc import Callable
+
 from prometheus_client import (
+    CONTENT_TYPE_LATEST,
     Counter,
     Gauge,
     Histogram,
     generate_latest,
-    CONTENT_TYPE_LATEST,
 )
+from starlette.middleware.base import BaseHTTPMiddleware
 from starlette.requests import Request
 from starlette.responses import Response
-from starlette.middleware.base import BaseHTTPMiddleware
 from starlette.routing import Route
-import time
-from typing import Callable
 
 # ---------------------------------------------------------------------------
 # Metric instruments
@@ -48,11 +49,14 @@ ACTIVE_REQUESTS = Gauge(
 # Middleware that records metrics per request
 # ---------------------------------------------------------------------------
 
+
 class PrometheusMiddleware(BaseHTTPMiddleware):
     """Record request count, latency and active-request gauge."""
 
     async def dispatch(
-        self, request: Request, call_next: Callable[..., Response]  # type: ignore[type-arg]
+        self,
+        request: Request,
+        call_next: Callable[..., Response],  # type: ignore[type-arg]
     ) -> Response:
         method = request.method
         path = request.url.path
@@ -69,15 +73,14 @@ class PrometheusMiddleware(BaseHTTPMiddleware):
             REQUEST_LATENCY.labels(method=method, path=path).observe(elapsed)
             ACTIVE_REQUESTS.labels(method=method).dec()
 
-        REQUEST_COUNT.labels(
-            method=method, path=path, status=str(response.status_code)
-        ).inc()
+        REQUEST_COUNT.labels(method=method, path=path, status=str(response.status_code)).inc()
         return response
 
 
 # ---------------------------------------------------------------------------
 # /metrics endpoint
 # ---------------------------------------------------------------------------
+
 
 async def metrics_endpoint(_request: Request) -> Response:
     """Return Prometheus text exposition."""

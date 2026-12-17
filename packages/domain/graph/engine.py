@@ -7,8 +7,7 @@ time-window intersection, path tracking, and hard vs soft-edge classification.
 from __future__ import annotations
 
 import time as _pytime
-from datetime import datetime, time, timezone
-from typing import Any
+from datetime import UTC, datetime, time
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -217,5 +216,5 @@ class BlastRadiusEngine:
             soft_deferred=soft_deferred,
             total_impacted=len(hard_hits) + len(soft_deferred),
             computation_ms=round(t_elapsed_ms, 2),
-            computed_at=datetime.now(timezone.utc),
+            computed_at=datetime.now(UTC),
         )

@@ -5,8 +5,6 @@ Calculates baseline <-> proposed diff across venues, sessions, volunteer assignm
 
 from __future__ import annotations
 
-from typing import Any
-
 from packages.contracts.planning import (
     PlannedTask,
     VenueResolutionResult,
@@ -44,7 +42,11 @@ class DiffEngine:
                     action=ObjectDiffAction.MODIFIED,
                     summary=f"Relocated '{assignment.session_name}' from {assignment.original_venue_name} to {assignment.new_venue_name}",
                     old_state={"venue_id": assignment.original_venue_id, "venue_name": assignment.original_venue_name},
-                    new_state={"venue_id": assignment.new_venue_id, "venue_name": assignment.new_venue_name, "equipment": assignment.required_equipment},
+                    new_state={
+                        "venue_id": assignment.new_venue_id,
+                        "venue_name": assignment.new_venue_name,
+                        "equipment": assignment.required_equipment,
+                    },
                 )
             )
 
@@ -62,7 +64,9 @@ class DiffEngine:
                     )
                 )
             elif change.action in ("assigned", "standby_activated"):
-                action_type = ObjectDiffAction.ADDED if change.action == "standby_activated" else ObjectDiffAction.MODIFIED
+                action_type = (
+                    ObjectDiffAction.ADDED if change.action == "standby_activated" else ObjectDiffAction.MODIFIED
+                )
                 standby_tag = " [STANDBY ACTIVATED]" if change.is_standby_activated else ""
                 items.append(
                     ObjectDiffItem(

@@ -10,9 +10,6 @@ Handles:
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
-from typing import Any
-
 from packages.contracts.mobility import (
     Route,
     Stop,
@@ -39,9 +36,15 @@ class TransportService:
 
     def _init_golden_dataset(self) -> None:
         # Stops
-        self.stops["stop_c6_hub"] = Stop(stop_id="stop_c6_hub", name="Campus 6 Transport Hub", building="Campus 6", lat=20.354, lng=85.818)
-        self.stops["stop_c7_aud"] = Stop(stop_id="stop_c7_aud", name="Campus 7 Auditorium Stop", building="Campus 7", lat=20.358, lng=85.821)
-        self.stops["stop_c13_hall"] = Stop(stop_id="stop_c13_hall", name="Campus 13 Conference Stop", building="Campus 13", lat=20.362, lng=85.825)
+        self.stops["stop_c6_hub"] = Stop(
+            stop_id="stop_c6_hub", name="Campus 6 Transport Hub", building="Campus 6", lat=20.354, lng=85.818
+        )
+        self.stops["stop_c7_aud"] = Stop(
+            stop_id="stop_c7_aud", name="Campus 7 Auditorium Stop", building="Campus 7", lat=20.358, lng=85.821
+        )
+        self.stops["stop_c13_hall"] = Stop(
+            stop_id="stop_c13_hall", name="Campus 13 Conference Stop", building="Campus 13", lat=20.362, lng=85.825
+        )
 
         # Routes
         self.routes["route_c6_c7"] = Route(

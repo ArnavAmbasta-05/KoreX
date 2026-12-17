@@ -19,7 +19,9 @@ class NotionPropertyMapper:
     # Domain -> Notion Builders
     # -----------------------------------------------------------------------
 
-    def build_venue_properties(self, venue_id: str, name: str, building: str, capacity: int, status: str) -> dict[str, Any]:
+    def build_venue_properties(
+        self, venue_id: str, name: str, building: str, capacity: int, status: str
+    ) -> dict[str, Any]:
         return {
             "Name": {"title": [{"text": {"content": name}}]},
             "Venue ID": {"rich_text": [{"text": {"content": venue_id}}]},

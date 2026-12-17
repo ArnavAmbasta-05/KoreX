@@ -17,10 +17,10 @@ from services.api.auth.rbac import (
     require_permission,
 )
 
-
 # ---------------------------------------------------------------------------
 # Fixtures
 # ---------------------------------------------------------------------------
+
 
 @pytest.fixture(autouse=True)
 def _dev_env(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -51,6 +51,7 @@ def _make_user(
 # Role enum completeness
 # ---------------------------------------------------------------------------
 
+
 class TestRoleEnum:
     def test_eleven_roles_defined(self) -> None:
         assert len(Role) == 11
@@ -64,6 +65,7 @@ class TestRoleEnum:
 # Permission enum
 # ---------------------------------------------------------------------------
 
+
 class TestPermissionEnum:
     def test_permissions_are_colon_separated(self) -> None:
         for perm in Permission:
@@ -73,6 +75,7 @@ class TestPermissionEnum:
 # ---------------------------------------------------------------------------
 # has_permission — default deny
 # ---------------------------------------------------------------------------
+
 
 class TestHasPermission:
     def test_super_admin_has_all_permissions(self) -> None:
@@ -126,6 +129,7 @@ class TestHasPermission:
 # Event-scope isolation (BR-018)
 # ---------------------------------------------------------------------------
 
+
 class TestEventScope:
     def test_same_event_allowed(self) -> None:
         user = _make_user(roles=["ops_lead"], event_id="evt-A")
@@ -152,6 +156,7 @@ class TestEventScope:
 # ---------------------------------------------------------------------------
 # require_permission FastAPI dependency (integration via TestClient)
 # ---------------------------------------------------------------------------
+
 
 class TestRequirePermission:
     @pytest.fixture()

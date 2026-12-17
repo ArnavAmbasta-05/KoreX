@@ -11,10 +11,6 @@ Features:
 
 from __future__ import annotations
 
-import uuid
-from datetime import datetime, timezone
-from typing import Any
-
 from packages.contracts.crowd import (
     AlertSeverity,
     CrowdAdvisory,
@@ -185,7 +181,7 @@ class CrowdSafetyService:
         occupancy_ratio = round(current_headcount / max_capacity, 2)
         advisory = CrowdAdvisory(
             title=f"Venue Capacity Advisory: {venue_name}",
-            message=f"{venue_name} headcount is at {current_headcount}/{max_capacity} ({int(occupancy_ratio*100)}%). Direct standby guests to overflow viewing area at Campus 7.",
+            message=f"{venue_name} headcount is at {current_headcount}/{max_capacity} ({int(occupancy_ratio * 100)}%). Direct standby guests to overflow viewing area at Campus 7.",
             target_area=f"{venue_name} Access Corridors",
             severity="ADVISORY_SURGE" if occupancy_ratio >= 0.95 else "ADVISORY_WARNING",
         )

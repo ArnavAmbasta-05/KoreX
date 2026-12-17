@@ -6,8 +6,8 @@ Attaches unique trace identifiers, run ids, model metadata, and latency metrics 
 from __future__ import annotations
 
 import uuid
-from datetime import datetime, timezone
-from typing import Any
+from datetime import UTC, datetime
+
 from pydantic import BaseModel, Field
 
 
@@ -19,7 +19,7 @@ class AIRunTrace(BaseModel):
     model_name: str = "gemini-1.5-pro"
     prompt_version: str = "v1.0"
     tool_calls: list[str] = Field(default_factory=list)
-    started_at: str = Field(default_factory=lambda: datetime.now(timezone.utc).isoformat())
+    started_at: str = Field(default_factory=lambda: datetime.now(UTC).isoformat())
     completed_at: str | None = None
     duration_ms: float = 0.0
     status: str = "COMPLETED"
@@ -41,7 +41,7 @@ class AITraceManager:
         if trace:
             trace.tool_calls = tool_calls
             trace.duration_ms = duration_ms
-            trace.completed_at = datetime.now(timezone.utc).isoformat()
+            trace.completed_at = datetime.now(UTC).isoformat()
             trace.status = "COMPLETED"
         return trace
 
