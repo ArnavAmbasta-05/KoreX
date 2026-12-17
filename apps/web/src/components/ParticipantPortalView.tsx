@@ -1,27 +1,18 @@
-import React, { useState, useEffect, useRef } from "react";
+import React, { useState, useEffect } from "react";
 import { getApiUrl } from "../lib/api";
 import QRCode from "qrcode";
+import { SectionHeader, Pill, PrimaryButton, GhostButton } from "./ui";
 import {
   QrCode,
   Download,
   FileSpreadsheet,
   UserCheck,
-  Plus,
   Search,
-  Filter,
   RefreshCw,
   CheckCircle2,
-  Clock,
-  Building2,
-  Calendar,
-  Sparkles,
   ExternalLink,
-  ShieldCheck,
-  Smartphone,
   Copy,
-  AlertCircle,
   Camera,
-  Check,
 } from "lucide-react";
 
 interface AttendanceRecord {
@@ -90,7 +81,7 @@ export const ParticipantPortalView: React.FC = () => {
       width: 380,
       margin: 2,
       color: {
-        dark: "#030712",
+        dark: "#1d2226",
         light: "#ffffff",
       },
       errorCorrectionLevel: "H",
@@ -240,75 +231,40 @@ export const ParticipantPortalView: React.FC = () => {
   };
 
   return (
-    <div className="space-y-8">
-      {/* Top Banner */}
-      <div className="glass-panel aurora-ring p-6 rounded-2xl flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div>
-          <div className="flex items-center space-x-2.5">
-            <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase bg-cyan-500/20 text-cyan-300 border border-cyan-500/40 flex items-center space-x-1">
-              <Smartphone className="w-3 h-3" />
-              <span>REAL SCANNABLE QR PASS &amp; ATTENDANCE ROSTER</span>
-            </span>
-            <span className="text-xs font-mono text-emerald-400 font-semibold">
-              ● {records.length} Attendees Stamped Present
-            </span>
+    <div className="space-y-6">
+      <SectionHeader
+        title="Passes and attendance"
+        subtitle="Show the QR code at the venue door. Attendees scan it with their phone camera, fill in the form, and are marked present with the time in IST."
+        right={
+          <div className="flex flex-wrap items-center gap-2">
+            <GhostButton onClick={fetchRecords} disabled={isLoading} icon={<RefreshCw className={`w-4 h-4 ${isLoading ? "animate-spin" : ""}`} />}>
+              {isLoading ? "Refreshing…" : "Refresh"}
+            </GhostButton>
+            <GhostButton onClick={handleExportExcel} icon={<FileSpreadsheet className="w-4 h-4" />}>
+              Download CSV
+            </GhostButton>
           </div>
-          <h1 className="text-2xl font-black text-white mt-1.5">
-            Participant Portal &amp; QR Attendance System
-          </h1>
-          <p className="text-xs text-slate-400 mt-0.5">
-            Generate 100% scannable ISO 18004 QR codes for any phone camera, ingest real-time participant registrations, record timestamps in IST, and export full verified rosters to Excel (.csv/.xlsx).
-          </p>
-        </div>
+        }
+      />
 
-        <div className="flex items-center space-x-3 shrink-0">
+      <div role="tablist" aria-label="Passes and attendance" className="flex flex-wrap gap-1 border-b border-white/10">
+        {[
+          { id: "qr_station", label: "Check-in", icon: <QrCode className="w-4 h-4" /> },
+          { id: "roster", label: "Attendance", icon: <UserCheck className="w-4 h-4" />, count: records.length },
+        ].map((t) => (
           <button
-            onClick={fetchRecords}
-            disabled={isLoading}
-            className="px-3.5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-white/10 text-xs font-bold text-slate-200 hover:text-white transition-all flex items-center space-x-2"
+            key={t.id}
+            role="tab"
+            aria-selected={activeTab === t.id}
+            onClick={() => setActiveTab(t.id as any)}
+            className={`-mb-px px-3.5 py-2.5 text-sm font-medium border-b-2 transition-colors duration-100 flex items-center gap-2 ${
+              activeTab === t.id ? "border-steel-300 text-ink-50" : "border-transparent text-ink-400 hover:text-ink-200"}`}
           >
-            <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? "animate-spin text-cyan-400" : ""}`} />
-            <span>{isLoading ? "Syncing..." : "Refresh Roster"}</span>
+            {t.icon}
+            <span>{t.label}</span>
+            {t.count !== undefined && <span className="text-xs text-ink-500 tabular-nums">{t.count}</span>}
           </button>
-
-          <button
-            onClick={handleExportExcel}
-            className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-xs font-bold text-white shadow-lg shadow-emerald-500/20 transition-all flex items-center space-x-2"
-          >
-            <FileSpreadsheet className="w-4 h-4" />
-            <span>Export to Excel (.csv)</span>
-          </button>
-        </div>
-      </div>
-
-      {/* Tabs */}
-      <div className="flex items-center space-x-2 border-b border-white/10 pb-2">
-        <button
-          onClick={() => setActiveTab("qr_station")}
-          className={`px-4 py-2 rounded-xl text-xs font-bold transition-all flex items-center space-x-2 ${
-            activeTab === "qr_station"
-              ? "bg-cyan-500/20 text-cyan-300 border border-cyan-500/40"
-              : "text-slate-400 hover:text-slate-200 bg-slate-900/60 border border-white/5"
-          }`}
-        >
-          <QrCode className="w-3.5 h-3.5" />
-          <span>Scannable QR Code &amp; Live Registration Form</span>
-        </button>
-
-        <button
-          onClick={() => setActiveTab("roster")}
-          className={`px-4 py-2 rounded-xl text-xs font-bold transition-all flex items-center space-x-2 ${
-            activeTab === "roster"
-              ? "bg-cyan-500/20 text-cyan-300 border border-cyan-500/40"
-              : "text-slate-400 hover:text-slate-200 bg-slate-900/60 border border-white/5"
-          }`}
-        >
-          <UserCheck className="w-3.5 h-3.5" />
-          <span>Live Attendance Roster (Excel View)</span>
-          <span className="px-1.5 py-0.5 rounded-full text-[10px] bg-slate-800 text-slate-300">
-            {records.length}
-          </span>
-        </button>
+        ))}
       </div>
 
       {/* TAB 1: QR Generator & Form */}
@@ -316,28 +272,20 @@ export const ParticipantPortalView: React.FC = () => {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
           {/* Left: Dynamic Real QR Code Card (5 cols) */}
           <div className="lg:col-span-5 space-y-4">
-            <div className="glass-panel p-6 rounded-2xl border border-cyan-500/30 space-y-4 shadow-2xl">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center space-x-2">
-                  <QrCode className="w-4 h-4 text-cyan-400" />
-                  <h3 className="text-sm font-bold text-white">Live Phone-Scannable QR Pass</h3>
-                </div>
-                <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 flex items-center space-x-1">
-                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-                  <span>CAMERA SCANNABLE</span>
-                </span>
-              </div>
+            <div className="panel p-6 space-y-4">
+              <h2 className="text-sm font-semibold text-ink-100">Door QR code</h2>
 
               {/* Target Session Select */}
-              <div className="space-y-1 text-xs">
-                <label className="text-slate-300 font-semibold">Select Session Track for QR:</label>
+              <div className="space-y-1.5">
+                <label htmlFor="qr-session" className="text-sm text-ink-300">Session</label>
                 <select
                   value={qrSessionId}
                   onChange={(e) => {
                     setQrSessionId(e.target.value);
                     setFormSessionId(e.target.value);
                   }}
-                  className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-white/10 text-white font-medium focus:outline-none focus:border-cyan-500"
+                  id="qr-session"
+                  className="w-full h-9 px-3 rounded-md bg-ink-950 border border-white/10 text-sm text-ink-50 focus:outline-none focus:border-steel-300"
                 >
                   {SESSIONS.map((s) => (
                     <option key={s.id} value={s.id}>
@@ -348,43 +296,43 @@ export const ParticipantPortalView: React.FC = () => {
               </div>
 
               {/* Real QR Image Display */}
-              <div className="p-5 rounded-2xl bg-white flex flex-col items-center justify-center space-y-3 shadow-2xl border-4 border-slate-900">
+              <div className="p-5 rounded-md bg-white flex flex-col items-center justify-center space-y-3">
                 {qrDataUrl ? (
                   <img
                     src={qrDataUrl}
-                    alt="Scannable Session QR Code"
+                    alt={`QR code for checking in to ${selectedQrSession.name}`}
                     className="w-56 h-56 object-contain rounded-lg"
                   />
                 ) : (
-                  <div className="w-56 h-56 flex items-center justify-center text-slate-800 font-bold">
-                    Rendering QR...
+                  <div className="w-56 h-56 flex items-center justify-center text-ink-800 font-bold">
+                    Making QR code…
                   </div>
                 )}
 
                 <div className="text-center pt-1">
-                  <div className="text-xs font-black text-slate-900 tracking-tight">
+                  <div className="font-display text-base font-semibold text-ink-950">
                     {selectedQrSession.name}
                   </div>
-                  <div className="text-[10px] text-slate-600 font-bold">
-                    📍 {selectedQrSession.venue_name}
+                  <div className="text-sm text-ink-700">
+                    {selectedQrSession.venue_name}
                   </div>
-                  <div className="text-[9px] text-cyan-700 font-semibold mt-0.5">
-                    📱 Point phone camera or Google Lens to scan &amp; check-in
+                  <div className="text-xs text-ink-600 mt-0.5">
+                    Scan with your phone camera to check in
                   </div>
                 </div>
               </div>
 
               {/* Action Buttons */}
-              <div className="space-y-2 pt-2 border-t border-white/10 text-xs">
+              <div className="space-y-2 pt-2 text-sm">
                 <div className="grid grid-cols-2 gap-2">
                   {qrDataUrl && (
                     <a
                       href={qrDataUrl}
                       download={`KBC2026_Pass_${qrSessionId}.png`}
-                      className="py-2 px-3 rounded-xl bg-slate-900 hover:bg-slate-800 border border-white/10 font-bold text-slate-200 hover:text-white transition-all flex items-center justify-center space-x-1.5"
+                      className="h-9 px-3 rounded-md border border-white/10 hover:border-white/20 text-ink-200 hover:text-ink-50 transition-colors duration-100 flex items-center justify-center gap-1.5"
                     >
-                      <Download className="w-3.5 h-3.5 text-cyan-400" />
-                      <span>Download QR</span>
+                      <Download className="w-4 h-4" />
+                      <span>Download</span>
                     </a>
                   )}
 
@@ -392,141 +340,145 @@ export const ParticipantPortalView: React.FC = () => {
                     href={checkInUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="py-2 px-3 rounded-xl bg-cyan-950/40 hover:bg-cyan-900/60 border border-cyan-500/40 font-bold text-cyan-300 transition-all flex items-center justify-center space-x-1.5"
+                    className="h-9 px-3 rounded-md border border-white/10 hover:border-white/20 text-ink-200 hover:text-ink-50 transition-colors duration-100 flex items-center justify-center gap-1.5"
                   >
-                    <ExternalLink className="w-3.5 h-3.5 text-cyan-400" />
-                    <span>Open Form Link</span>
+                    <ExternalLink className="w-4 h-4" />
+                    <span>Open form</span>
                   </a>
                 </div>
 
                 <button
                   onClick={copyQrUrl}
-                  className="w-full py-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-white/10 font-bold text-slate-200 hover:text-white transition-all flex items-center justify-center space-x-2"
+                  className="w-full h-9 rounded-md border border-white/10 hover:border-white/20 text-ink-200 hover:text-ink-50 transition-colors duration-100 flex items-center justify-center gap-2"
                 >
-                  <Copy className="w-3.5 h-3.5 text-cyan-400" />
-                  <span>{copiedLink ? "✓ Link Copied to Clipboard!" : "Copy Check-In URL"}</span>
+                  <Copy className="w-4 h-4" />
+                  <span>{copiedLink ? "Link copied" : "Copy check-in link"}</span>
                 </button>
 
                 {/* Host configuration if testing from a phone on local network */}
-                <div className="p-3 rounded-xl bg-slate-950/80 border border-white/5 space-y-1 text-[11px]">
-                  <div className="text-slate-400 flex items-center justify-between">
-                    <span>QR Target URL / Host:</span>
-                    <span className="text-[10px] text-emerald-400 font-mono">Live Sync</span>
+                <details className="pt-2 text-sm">
+                  <summary className="cursor-pointer text-ink-400 hover:text-ink-200">Testing from a phone on the same Wi-Fi?</summary>
+                  <div className="mt-2 space-y-1.5">
+                    <label htmlFor="qr-host" className="text-ink-300">Address the QR code points to</label>
+                    <input
+                      id="qr-host"
+                      type="text"
+                      value={customHost}
+                      onChange={(e) => setCustomHost(e.target.value)}
+                      placeholder="http://192.168.1.X:5173"
+                      className="w-full h-9 px-3 rounded-md bg-ink-950 border border-white/10 font-mono text-xs text-ink-100 focus:outline-none focus:border-steel-300"
+                    />
+                    <p className="text-xs text-ink-500">
+                      Enter your computer's local IP address, for example <code className="font-mono">http://192.168.1.15:5173</code>.
+                    </p>
                   </div>
-                  <input
-                    type="text"
-                    value={customHost}
-                    onChange={(e) => setCustomHost(e.target.value)}
-                    placeholder="http://192.168.1.X:5173"
-                    className="w-full px-2.5 py-1.5 rounded-lg bg-slate-900 border border-white/10 font-mono text-[10px] text-cyan-300 focus:outline-none focus:border-cyan-500"
-                  />
-                  <div className="text-[9px] text-slate-500">
-                    * For scanning from your mobile phone on the same Wi-Fi network, enter your PC's IP address (e.g. <code>http://192.168.1.15:5173</code>).
-                  </div>
-                </div>
+                </details>
               </div>
             </div>
           </div>
 
           {/* Right: Interactive Participant Check-In Form (7 cols) */}
           <div className="lg:col-span-7 space-y-4">
-            <div className="glass-panel p-6 rounded-2xl border border-white/10 shadow-2xl space-y-5">
+            <div className="panel p-6 space-y-5">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-3 border-b border-white/10 gap-2">
-                <div className="flex items-center space-x-2">
-                  <Plus className="w-4 h-4 text-cyan-400" />
-                  <h3 className="text-sm font-bold text-white">Participant Registration &amp; QR Check-In Form</h3>
-                </div>
+                <h2 className="text-sm font-semibold text-ink-100">Check someone in by hand</h2>
                 <button
                   type="button"
                   onClick={handleQuickDemoScan}
-                  className="px-3 py-1 rounded-lg bg-indigo-950/60 hover:bg-indigo-900 border border-indigo-500/40 text-[11px] font-bold text-indigo-300 flex items-center space-x-1.5 self-start"
-                  title="Simulates rapid camera scan by filling realistic student details"
+                  className="h-8 px-3 rounded-md border border-white/10 hover:border-white/20 text-sm text-ink-300 hover:text-ink-50 flex items-center gap-1.5 self-start transition-colors duration-100"
+                  title="Fills the form with sample details, as if a pass had been scanned"
                 >
-                  <Camera className="w-3.5 h-3.5 text-indigo-400" />
-                  <span>Simulate Quick QR Scan</span>
+                  <Camera className="w-4 h-4" />
+                  <span>Fill with a sample</span>
                 </button>
               </div>
 
               {submitSuccess && (
-                <div className="p-3.5 rounded-xl bg-emerald-950/60 border border-emerald-500/40 text-xs font-semibold text-emerald-300 flex items-center space-x-2">
-                  <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
+                <div role="status" className="px-4 py-3 rounded-md bg-ok-500/10 border border-ok-400/30 text-sm text-ok-200 flex items-center gap-2">
+                  <CheckCircle2 className="w-4 h-4 text-ok-400 shrink-0" />
                   <span>{submitSuccess}</span>
                 </div>
               )}
 
-              <form onSubmit={handleCheckInSubmit} className="space-y-4 text-xs">
+              <form onSubmit={handleCheckInSubmit} className="space-y-4 text-sm">
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div className="space-y-1.5">
-                    <label className="text-slate-300 font-semibold">Full Name *</label>
+                    <label htmlFor="f-name" className="text-ink-300">Full name</label>
                     <input
                       type="text"
                       required
-                      placeholder="e.g. Arnav Ambasta"
+                      placeholder="Your name"
+                      id="f-name"
                       value={formFullName}
                       onChange={(e) => setFormFullName(e.target.value)}
-                      className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-white/10 text-white placeholder-slate-500 focus:outline-none focus:border-cyan-500"
+                      className="w-full h-10 px-3 rounded-md bg-ink-950 border border-white/10 text-ink-50 placeholder-ink-500 focus:outline-none focus:border-steel-300"
                     />
                   </div>
 
                   <div className="space-y-1.5">
-                    <label className="text-slate-300 font-semibold">Roll No. / Student ID *</label>
+                    <label htmlFor="f-roll" className="text-ink-300">Roll number or student ID</label>
                     <input
                       type="text"
                       required
-                      placeholder="e.g. 21051982 or KBC-2026-9812"
+                      placeholder="21051982"
+                      id="f-roll"
                       value={formRollNo}
                       onChange={(e) => setFormRollNo(e.target.value)}
-                      className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-white/10 text-white placeholder-slate-500 focus:outline-none focus:border-cyan-500"
+                      className="w-full h-10 px-3 rounded-md bg-ink-950 border border-white/10 text-ink-50 placeholder-ink-500 focus:outline-none focus:border-steel-300"
                     />
                   </div>
                 </div>
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div className="space-y-1.5">
-                    <label className="text-slate-300 font-semibold">Email Address *</label>
+                    <label htmlFor="f-email" className="text-ink-300">Email</label>
                     <input
                       type="email"
                       required
-                      placeholder="e.g. student@kiit.ac.in"
+                      placeholder="name@kiit.ac.in"
+                      id="f-email"
                       value={formEmail}
                       onChange={(e) => setFormEmail(e.target.value)}
-                      className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-white/10 text-white placeholder-slate-500 focus:outline-none focus:border-cyan-500"
+                      className="w-full h-10 px-3 rounded-md bg-ink-950 border border-white/10 text-ink-50 placeholder-ink-500 focus:outline-none focus:border-steel-300"
                     />
                   </div>
 
                   <div className="space-y-1.5">
-                    <label className="text-slate-300 font-semibold">Phone / WhatsApp No.</label>
+                    <label htmlFor="f-phone" className="text-ink-300">Phone or WhatsApp (optional)</label>
                     <input
                       type="tel"
                       placeholder="+91 98765 43210"
+                      id="f-phone"
                       value={formPhone}
                       onChange={(e) => setFormPhone(e.target.value)}
-                      className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-white/10 text-white placeholder-slate-500 focus:outline-none focus:border-cyan-500"
+                      className="w-full h-10 px-3 rounded-md bg-ink-950 border border-white/10 text-ink-50 placeholder-ink-500 focus:outline-none focus:border-steel-300"
                     />
                   </div>
                 </div>
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div className="space-y-1.5">
-                    <label className="text-slate-300 font-semibold">Institution / University</label>
+                    <label htmlFor="f-inst" className="text-ink-300">College or university (optional)</label>
                     <input
                       type="text"
                       placeholder="KIIT Deemed to be University"
+                      id="f-inst"
                       value={formInstitution}
                       onChange={(e) => setFormInstitution(e.target.value)}
-                      className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-white/10 text-white placeholder-slate-500 focus:outline-none focus:border-cyan-500"
+                      className="w-full h-10 px-3 rounded-md bg-ink-950 border border-white/10 text-ink-50 placeholder-ink-500 focus:outline-none focus:border-steel-300"
                     />
                   </div>
 
                   <div className="space-y-1.5">
-                    <label className="text-slate-300 font-semibold">Select Session Track *</label>
+                    <label htmlFor="f-session" className="text-ink-300">Session</label>
                     <select
+                      id="f-session"
                       value={formSessionId}
                       onChange={(e) => {
                         setFormSessionId(e.target.value);
                         setQrSessionId(e.target.value);
                       }}
-                      className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-white/10 text-white focus:outline-none focus:border-cyan-500"
+                      className="w-full h-10 px-3 rounded-md bg-ink-950 border border-white/10 text-ink-50 focus:outline-none focus:border-steel-300"
                     >
                       {SESSIONS.map((s) => (
                         <option key={s.id} value={s.id}>
@@ -538,29 +490,25 @@ export const ParticipantPortalView: React.FC = () => {
                 </div>
 
                 <div className="space-y-1.5">
-                  <label className="text-slate-300 font-semibold">Delegate Category / Notes</label>
+                  <label htmlFor="f-notes" className="text-ink-300">Category (optional)</label>
                   <input
                     type="text"
-                    placeholder="e.g. Hackathon Finalist, Speaker Delegate, VIP Guest, General Participant"
-                    value={formNotes}
+                    placeholder="Speaker, finalist, guest or participant"
+                    id="f-notes"
+                      value={formNotes}
                     onChange={(e) => setFormNotes(e.target.value)}
-                    className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-white/10 text-white placeholder-slate-500 focus:outline-none focus:border-cyan-500"
+                    className="w-full h-10 px-3 rounded-md bg-ink-950 border border-white/10 text-ink-50 placeholder-ink-500 focus:outline-none focus:border-steel-300"
                   />
                 </div>
 
                 <div className="pt-3 border-t border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                  <div className="text-[11px] text-slate-400">
-                    * Attendance stamped automatically in <span className="text-cyan-300 font-bold">IST (Asia/Kolkata)</span>
+                  <div className="text-sm text-ink-400">
+                    The check-in time is recorded in IST.
                   </div>
 
-                  <button
-                    type="submit"
-                    disabled={isSubmitting}
-                    className="px-6 py-2.5 rounded-xl bg-gradient-to-r from-cyan-600 to-indigo-600 hover:from-cyan-500 hover:to-indigo-500 text-xs font-bold text-white shadow-lg shadow-cyan-500/20 transition-all flex items-center justify-center space-x-2"
-                  >
-                    <UserCheck className="w-4 h-4" />
-                    <span>{isSubmitting ? "Marking Attendance..." : "Submit & Mark Attendance"}</span>
-                  </button>
+                  <PrimaryButton type="submit" disabled={isSubmitting} icon={<UserCheck className="w-4 h-4" />}>
+                    {isSubmitting ? "Checking in…" : "Check in"}
+                  </PrimaryButton>
                 </div>
               </form>
             </div>
@@ -571,28 +519,30 @@ export const ParticipantPortalView: React.FC = () => {
       {/* TAB 2: Live Attendance Roster & Excel Exporter */}
       {activeTab === "roster" && (
         <div className="space-y-4">
-          <div className="glass-panel p-5 rounded-2xl space-y-4 border border-white/10">
+          <div className="panel p-5 space-y-4">
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
               {/* Search bar */}
-              <div className="relative flex-1 max-w-md">
-                <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+              <label className="relative flex-1 max-w-md">
+                <span className="sr-only">Search attendance</span>
+                <Search className="w-4 h-4 text-ink-500 absolute left-3 top-1/2 -translate-y-1/2" />
                 <input
                   type="text"
-                  placeholder="Search by attendee name, roll no, college, or email..."
+                  placeholder="Search by name, roll number, college or email"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  className="w-full pl-9 pr-4 py-2 rounded-xl bg-slate-950 border border-white/10 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-cyan-500"
+                  className="w-full h-9 pl-9 pr-3 rounded-md bg-ink-950 border border-white/10 text-sm text-ink-50 placeholder-ink-500 focus:outline-none focus:border-steel-300"
                 />
-              </div>
+              </label>
 
               {/* Filters & Export */}
               <div className="flex items-center space-x-3">
                 <select
                   value={selectedSessionFilter}
                   onChange={(e) => setSelectedSessionFilter(e.target.value)}
-                  className="px-3 py-2 rounded-xl bg-slate-900 border border-white/10 text-xs text-slate-200 focus:outline-none focus:border-cyan-500"
+                  aria-label="Filter by session"
+                  className="h-9 px-3 rounded-md bg-ink-950 border border-white/10 text-sm text-ink-200 focus:outline-none focus:border-steel-300"
                 >
-                  <option value="all">All Sessions ({records.length})</option>
+                  <option value="all">All sessions ({records.length})</option>
                   {SESSIONS.map((s) => (
                     <option key={s.id} value={s.id}>
                       {s.name}
@@ -600,64 +550,57 @@ export const ParticipantPortalView: React.FC = () => {
                   ))}
                 </select>
 
-                <button
-                  onClick={handleExportExcel}
-                  className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-xs font-bold text-white shadow-lg transition-all flex items-center space-x-2"
-                >
-                  <FileSpreadsheet className="w-4 h-4" />
-                  <span>Download Excel (.csv)</span>
-                </button>
+                <GhostButton onClick={handleExportExcel} icon={<FileSpreadsheet className="w-4 h-4" />}>
+                  Download CSV
+                </GhostButton>
               </div>
             </div>
 
             {/* Attendance Table */}
-            <div className="overflow-x-auto rounded-xl border border-white/5">
-              <table className="w-full text-left text-xs">
-                <thead className="bg-slate-950/80 text-slate-400 font-bold uppercase tracking-wider text-[10px] border-b border-white/10">
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-sm">
+                <thead className="text-ink-400 border-b border-white/10">
                   <tr>
-                    <th className="px-4 py-3">Attendee Name</th>
-                    <th className="px-4 py-3">Roll / Reg ID</th>
-                    <th className="px-4 py-3">Institution</th>
-                    <th className="px-4 py-3">Session &amp; Venue</th>
-                    <th className="px-4 py-3">Check-in Time (IST)</th>
-                    <th className="px-4 py-3">Status</th>
+                    <th scope="col" className="px-4 py-3 font-medium">Name</th>
+                    <th scope="col" className="px-4 py-3 font-medium">Roll number</th>
+                    <th scope="col" className="px-4 py-3 font-medium">College</th>
+                    <th scope="col" className="px-4 py-3 font-medium">Session</th>
+                    <th scope="col" className="px-4 py-3 font-medium">Checked in (IST)</th>
+                    <th scope="col" className="px-4 py-3 font-medium">Status</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-white/5">
                   {filteredRecords.length > 0 ? (
                     filteredRecords.map((r) => (
-                      <tr key={r.record_id} className="hover:bg-white/[0.03] transition-colors">
-                        <td className="px-4 py-3.5">
-                          <div className="font-bold text-white">{r.full_name}</div>
-                          <div className="text-[10px] text-slate-400">{r.email} • {r.phone}</div>
+                      <tr key={r.record_id} className="hover:bg-white/[0.02]">
+                        <td className="px-4 py-3">
+                          <div className="text-ink-50 font-medium">{r.full_name}</div>
+                          <div className="text-xs text-ink-400">{r.email}{r.phone ? `, ${r.phone}` : ""}</div>
                         </td>
-                        <td className="px-4 py-3.5">
-                          <span className="font-mono text-cyan-300 font-semibold bg-cyan-950/50 px-2 py-0.5 rounded border border-cyan-500/30">
+                        <td className="px-4 py-3">
+                          <span className="font-mono text-xs text-ink-200">
                             {r.roll_no}
                           </span>
                         </td>
-                        <td className="px-4 py-3.5 text-slate-300">{r.institution}</td>
-                        <td className="px-4 py-3.5">
-                          <div className="font-semibold text-slate-200">{r.session_name}</div>
-                          <div className="text-[10px] text-slate-400">📍 {r.venue_name}</div>
+                        <td className="px-4 py-3 text-ink-300">{r.institution}</td>
+                        <td className="px-4 py-3">
+                          <div className="text-ink-200">{r.session_name}</div>
+                          <div className="text-xs text-ink-500">{r.venue_name}</div>
                         </td>
-                        <td className="px-4 py-3.5">
-                          <div className="font-mono text-emerald-400 font-bold">
+                        <td className="px-4 py-3">
+                          <div className="tabular-nums text-ink-200">
                             {r.check_in_time_ist || r.check_in_time.slice(11, 19) + " UTC"}
                           </div>
                         </td>
-                        <td className="px-4 py-3.5">
-                          <span className="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 flex items-center space-x-1 w-fit">
-                            <CheckCircle2 className="w-2.5 h-2.5 text-emerald-400" />
-                            <span>{r.status}</span>
-                          </span>
+                        <td className="px-4 py-3">
+                          <Pill tone="emerald">{r.status}</Pill>
                         </td>
                       </tr>
                     ))
                   ) : (
                     <tr>
-                      <td colSpan={6} className="px-4 py-12 text-center text-slate-400">
-                        No attendance records match your search criteria.
+                      <td colSpan={6} className="px-4 py-12 text-center text-ink-500">
+                        No one matches that search.
                       </td>
                     </tr>
                   )}

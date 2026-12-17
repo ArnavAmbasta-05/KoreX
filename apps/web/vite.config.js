@@ -28,7 +28,6 @@ export default defineConfig({
                     if (!id.includes("node_modules"))
                         return undefined;
                     const groups = {
-                        three: ["three", "@react-three/fiber", "@react-three/drei"],
                         leaflet: ["leaflet", "maplibre-gl"],
                         charts: ["recharts"],
                         motion: ["framer-motion"],

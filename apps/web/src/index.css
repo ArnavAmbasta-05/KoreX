@@ -2,46 +2,67 @@
 @tailwind components;
 @tailwind utilities;
 
+/*
+ * KoreX console styles. Tokens live in tailwind.config.js; this file only
+ * holds the few component classes that many views share.
+ *
+ * Rules of the system:
+ *  - Surfaces are solid graphite. No blur, no glow, no gradients.
+ *  - Colour is reserved for state (alarm / caution / ok) and interaction (steel).
+ *  - Hierarchy comes from type weight, size and spacing before boxes.
+ */
+
 @layer base {
   :root {
-    --bg-space: #04060f;
-    --bg-surface: #080c18;
-    --bg-card: rgba(12, 18, 34, 0.72);
-    --border-card: rgba(255, 255, 255, 0.08);
-    --border-glow: rgba(34, 211, 238, 0.4);
-    --accent-cyan: #22d3ee;
-    --accent-indigo: #6366f1;
-    --accent-violet: #a855f7;
-    --accent-teal: #2dd4bf;
-    --accent-emerald: #34d399;
-    --accent-amber: #fbbf24;
-    --accent-rose: #fb7185;
-    --role-accent: #22d3ee;
-    --role-accent-2: #6366f1;
+    --surface-0: theme("colors.ink.950");
+    --surface-1: theme("colors.ink.900");
+    --surface-2: theme("colors.ink.850");
+    --line: rgb(255 255 255 / 0.08);
+    --line-strong: rgb(255 255 255 / 0.14);
+    /* Kept for views that tint small marks with the persona colour. */
+    --role-accent: theme("colors.steel.400");
+    --role-accent-2: theme("colors.steel.500");
+    color-scheme: dark;
   }
 
   * {
     scrollbar-width: thin;
-    scrollbar-color: rgba(148, 163, 184, 0.22) transparent;
+    scrollbar-color: theme("colors.ink.700") transparent;
   }
-
-  html { scroll-behavior: smooth; }
 
   body {
     margin: 0;
-    padding: 0;
-    background-color: var(--bg-space);
-    color: #eef2f8;
-    font-family: 'Satoshi', 'General Sans', Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    background-color: var(--surface-0);
+    color: theme("colors.ink.200");
+    font-family: theme("fontFamily.sans");
+    font-size: 0.9375rem;
+    line-height: 1.5;
+    font-feature-settings: "tnum" 1;
     -webkit-font-smoothing: antialiased;
     text-rendering: optimizeLegibility;
     min-height: 100vh;
     overflow: hidden;
   }
 
-  h1, h2, h3, h4, h5, h6 {
-    font-family: 'Clash Display', 'Space Grotesk', Satoshi, sans-serif;
-    letter-spacing: -0.015em;
+  h1, h2, h3, h4 {
+    font-family: theme("fontFamily.display");
+    font-weight: 600;
+    letter-spacing: -0.005em;
+    color: theme("colors.ink.50");
+    text-wrap: balance;
+  }
+
+  p { text-wrap: pretty; }
+
+  ::selection {
+    background: theme("colors.steel.600");
+    color: theme("colors.ink.50");
+  }
+
+  :focus-visible {
+    outline: 2px solid theme("colors.steel.300");
+    outline-offset: 2px;
+    border-radius: 3px;
   }
 
   @media (prefers-reduced-motion: reduce) {
@@ -55,234 +76,68 @@
 }
 
 @layer components {
-  .font-display { font-family: 'Clash Display', 'Space Grotesk', sans-serif; }
-  .font-grotesk { font-family: 'Space Grotesk', sans-serif; }
+  .font-display { font-family: theme("fontFamily.display"); }
 
-  .kicker {
-    font-size: 10px;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.3em;
-    color: rgb(148 163 184);
+  /* Small field label. Sentence case, regular tracking. */
+  .label {
+    font-size: 0.75rem;
+    line-height: 1.125rem;
+    font-weight: 500;
+    color: theme("colors.ink.400");
   }
 
-  .text-aurora {
-    background: linear-gradient(110deg, #67e8f9 0%, #818cf8 38%, #c084fc 66%, #5eead4 100%);
-    background-size: 220% auto;
-    -webkit-background-clip: text;
-    background-clip: text;
-    color: transparent;
-    animation: auroraPan 9s ease infinite;
+  /* The one container. Solid surface, hairline edge. */
+  .panel {
+    position: relative;
+    background: var(--surface-1);
+    border: 1px solid var(--line);
+    border-radius: 8px;
   }
 
-  .text-role {
-    background: linear-gradient(110deg, var(--role-accent), var(--role-accent-2));
-    -webkit-background-clip: text;
-    background-clip: text;
-    color: transparent;
+  /* Quiet inset area inside a panel: chips, toolbars, read-outs. */
+  .panel-quiet {
+    background: rgb(255 255 255 / 0.03);
+    border: 1px solid var(--line);
+  }
+
+  /* Interactive row/tile: shows a hover edge, no movement. */
+  .panel-interactive {
+    transition: border-color 120ms cubic-bezier(0.2, 0.8, 0.2, 1), background-color 120ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  .panel-interactive:hover {
+    border-color: var(--line-strong);
+    background-color: var(--surface-2);
+  }
+
+  /* Static live indicator. A dot, not a radar. */
+  .live-dot {
+    display: inline-block;
+    width: 0.5rem;
+    height: 0.5rem;
+    border-radius: 9999px;
+    box-shadow: 0 0 0 3px rgb(255 255 255 / 0.04);
+  }
+
+  /* Alarm dot blinks slowly, as alarm lamps do, until acknowledged. */
+  .alarm-blink { animation: alarmBlink 1.6s steps(2, jump-none) infinite; }
+
+  /* Site-plan grid used behind illustrations and the map frame. */
+  .plan-grid {
+    background-image:
+      linear-gradient(rgb(255 255 255 / 0.035) 1px, transparent 1px),
+      linear-gradient(90deg, rgb(255 255 255 / 0.035) 1px, transparent 1px);
+    background-size: 24px 24px;
   }
 }
 
-/* ---- Glass / panel system ---- */
-.glass-panel {
-  position: relative;
-  background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.04), rgba(255, 255, 255, 0) 40%),
-    rgba(9, 14, 27, 0.66);
-  backdrop-filter: blur(22px) saturate(140%);
-  -webkit-backdrop-filter: blur(22px) saturate(140%);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  box-shadow: 0 30px 80px -40px rgba(0, 0, 0, 0.95), inset 0 1px 0 0 rgba(255, 255, 255, 0.05);
-}
+@keyframes alarmBlink { 0% { opacity: 1; } 100% { opacity: 0.35; } }
 
-.glass-soft {
-  background: rgba(10, 15, 29, 0.5);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  border: 1px solid rgba(255, 255, 255, 0.07);
-}
-
-.glass-panel-hover {
-  transition: transform 0.45s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.3s ease, box-shadow 0.45s ease;
-}
-.glass-panel-hover:hover {
-  border-color: color-mix(in srgb, var(--role-accent) 40%, transparent);
-  box-shadow: 0 30px 70px -28px color-mix(in srgb, var(--role-accent) 30%, transparent), inset 0 1px 0 0 rgba(255, 255, 255, 0.06);
-  transform: translateY(-4px);
-}
-
-/* Bento tile — the core dashboard unit */
-.bento {
-  position: relative;
-  border-radius: 1.5rem;
-  background:
-    radial-gradient(130% 100% at 0% 0%, rgba(255,255,255,0.05), transparent 45%),
-    rgba(8, 12, 24, 0.62);
-  backdrop-filter: blur(20px) saturate(135%);
-  -webkit-backdrop-filter: blur(20px) saturate(135%);
-  border: 1px solid rgba(255, 255, 255, 0.07);
-  box-shadow: 0 30px 80px -44px rgba(0,0,0,0.95), inset 0 1px 0 0 rgba(255,255,255,0.05);
-  overflow: hidden;
-}
-.bento::before {
-  content: '';
-  position: absolute;
-  inset: 0 0 auto 0;
-  height: 1px;
-  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--role-accent) 70%, transparent), transparent);
-  opacity: 0.4;
-  transition: opacity 0.4s ease;
-}
-.bento:hover::before { opacity: 0.95; }
-
-.rail-card { position: relative; overflow: hidden; }
-.rail-card::before {
-  content: '';
-  position: absolute;
-  inset: 0 0 auto 0;
-  height: 1px;
-  background: linear-gradient(90deg, transparent, var(--role-accent, #22d3ee), transparent);
-  opacity: 0.35;
-  transition: opacity 0.35s ease;
-}
-.rail-card:hover::before { opacity: 0.95; }
-
-/* Animated conic aurora border */
-.aurora-ring { position: relative; }
-.aurora-ring::after {
-  content: '';
-  position: absolute;
-  inset: -1px;
-  border-radius: inherit;
-  padding: 1px;
-  background: conic-gradient(from 0deg, rgba(34,211,238,0), rgba(34,211,238,0.6), rgba(168,85,247,0.6), rgba(45,212,191,0.6), rgba(34,211,238,0));
-  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
-  -webkit-mask-composite: xor;
-  mask-composite: exclude;
-  opacity: 0;
-  transition: opacity 0.5s ease;
-  pointer-events: none;
-}
-.aurora-ring:hover::after { opacity: 1; }
-.aurora-ring-on::after { opacity: 0.8; animation: spinSlow 8s linear infinite; }
-
-.hud-border { position: relative; }
-.hud-border::after {
-  content: '';
-  position: absolute;
-  top: 0; left: 0; right: 0;
-  height: 1px;
-  background: linear-gradient(90deg, transparent, rgba(34, 211, 238, 0.8), transparent);
-}
-
-.glow-cyan { box-shadow: 0 0 24px -4px rgba(34, 211, 238, 0.4); }
-.glow-rose { box-shadow: 0 0 24px -4px rgba(251, 113, 133, 0.4); }
-.glow-emerald { box-shadow: 0 0 24px -4px rgba(52, 211, 153, 0.4); }
-.glow-role { box-shadow: 0 0 34px -8px var(--role-accent); }
-
-.bg-techgrid {
-  background-image:
-    linear-gradient(rgba(148, 163, 184, 0.05) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(148, 163, 184, 0.05) 1px, transparent 1px);
-  background-size: 44px 44px;
-  -webkit-mask-image: radial-gradient(ellipse 80% 65% at 50% 0%, #000 50%, transparent 100%);
-  mask-image: radial-gradient(ellipse 80% 65% at 50% 0%, #000 50%, transparent 100%);
-}
-
-.shimmer {
-  background: linear-gradient(100deg, transparent 20%, rgba(255,255,255,0.08) 40%, rgba(255,255,255,0.14) 50%, rgba(255,255,255,0.08) 60%, transparent 80%);
-  background-size: 200% 100%;
-  animation: shimmer 2.4s linear infinite;
-}
-
-.btn-sheen { position: relative; overflow: hidden; }
-.btn-sheen::after {
-  content: '';
-  position: absolute;
-  top: 0; left: -120%;
-  width: 60%; height: 100%;
-  background: linear-gradient(100deg, transparent, rgba(255,255,255,0.35), transparent);
-  transform: skewX(-18deg);
-  transition: left 0.6s ease;
-}
-.btn-sheen:hover::after { left: 140%; }
-
-/* ---- Orbital dock navigation ---- */
-.orbital-node {
-  position: relative;
-  transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1), background 0.3s ease, border-color 0.3s ease;
-}
-.orbital-node:hover { transform: scale(1.08); }
-.orbital-ring {
-  position: absolute;
-  inset: -5px;
-  border-radius: 9999px;
-  border: 1px solid transparent;
-  background: conic-gradient(from 0deg, var(--role-accent), var(--role-accent-2), var(--role-accent)) border-box;
-  -webkit-mask: linear-gradient(#000 0 0) padding-box, linear-gradient(#000 0 0);
-  -webkit-mask-composite: xor;
-  mask-composite: exclude;
-  animation: spinSlow 6s linear infinite;
-}
-.node-flyout {
-  position: absolute;
-  left: calc(100% + 14px);
-  top: 50%;
-  transform: translateY(-50%) translateX(-6px);
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity 0.22s ease, transform 0.22s ease;
-  white-space: nowrap;
-  z-index: 60;
-}
-.orbital-node:hover .node-flyout,
-.orbital-item:hover .node-flyout {
-  opacity: 1;
-  transform: translateY(-50%) translateX(0);
-}
-
-/* Radar ping */
-@keyframes radar-ping {
-  0% { transform: scale(0.95); opacity: 0.9; }
-  50% { transform: scale(1.3); opacity: 0.2; }
-  100% { transform: scale(1.6); opacity: 0; }
-}
-.radar-dot { position: relative; }
-.radar-dot::before {
-  content: '';
-  position: absolute;
-  inset: -3px;
-  border-radius: 9999px;
-  background: currentColor;
-  animation: radar-ping 2s cubic-bezier(0, 0, 0.2, 1) infinite;
-}
-
-@keyframes auroraPan { 0%, 100% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } }
-@keyframes shimmer { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
-@keyframes spinSlow { to { transform: rotate(360deg); } }
-
-/* Tilt */
-.tilt-surface { transform-style: preserve-3d; will-change: transform; }
-.tilt-glare {
-  position: absolute; inset: 0; border-radius: inherit;
-  background: radial-gradient(circle at var(--mx, 50%) var(--my, 0%), rgba(255,255,255,0.14), transparent 45%);
-  opacity: 0; transition: opacity 0.3s ease; pointer-events: none;
-}
-
-::-webkit-scrollbar { width: 9px; height: 9px; }
+::-webkit-scrollbar { width: 10px; height: 10px; }
 ::-webkit-scrollbar-track { background: transparent; }
 ::-webkit-scrollbar-thumb {
-  background: rgba(148, 163, 184, 0.18);
-  border-radius: 9px;
+  background: theme("colors.ink.700");
+  border-radius: 10px;
   border: 3px solid transparent;
   background-clip: content-box;
 }
-::-webkit-scrollbar-thumb:hover { background: rgba(34, 211, 238, 0.45); background-clip: content-box; }
-
-/* Leaflet dark polish */
-.leaflet-container { background: #05070f !important; font-family: 'Satoshi', sans-serif; }
-.leaflet-popup-content-wrapper { border-radius: 12px; }
-.leaflet-control-zoom a {
-  background: #0b1120 !important; color: #cbd5e1 !important; border-color: rgba(255,255,255,0.08) !important;
-}
-.leaflet-control-zoom a:hover { background: #111a2e !important; color: #22d3ee !important; }
+::-webkit-scrollbar-thumb:hover { background: theme("colors.ink.600"); background-clip: content-box; }

@@ -1,14 +1,12 @@
 import React, { useState, useEffect } from "react";
 import {
-  CalendarDays,
   Clock,
-  Users,
   Mic,
   Bus,
   Search,
   AlertTriangle,
 } from "lucide-react";
-import { Reveal, SectionHeader } from "./ui";
+import { SectionHeader, Pill, GhostButton } from "./ui";
 
 export interface ScheduledEvent {
   id: string;
@@ -82,246 +80,211 @@ export const ScheduleView: React.FC = () => {
     return matchesSearch && matchesCategory;
   });
 
+  const statusTone = (status: string) => {
+    const s = status.toUpperCase();
+    if (s === "CANCELLED") return "rose" as const;
+    if (s === "RELOCATED") return "amber" as const;
+    if (s === "IN PROGRESS") return "emerald" as const;
+    return "slate" as const;
+  };
+  const CATEGORY_LABELS: Record<string, string> = {
+    all: "All",
+    Ceremony: "Ceremonies",
+    Keynote: "Keynotes",
+    "Panel Discussion": "Panels",
+  };
+
   return (
-    <div className="space-y-8">
-      {/* Header */}
-      <Reveal>
-        <SectionHeader
-          kicker="Run of show"
-          title={<>Event schedule &amp; <span className="text-aurora">master timeline</span></>}
-          subtitle="Time-wise sessions, guest-speaker arrival coordination and student hostel transport mapping."
-          icon={<CalendarDays className="w-3.5 h-3.5" />}
-          right={
-            <div className="flex items-center gap-3">
-              <button
-                onClick={fetchSchedule}
-                disabled={isRefreshing}
-                className="px-3.5 py-2 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-cyan-500/30 text-xs font-bold text-cyan-300 flex items-center space-x-1.5 transition-all shadow-sm"
-                title="Fetch latest updates from Notion"
-              >
-                <span className={`w-2 h-2 rounded-full ${isRefreshing ? "bg-cyan-400 animate-ping" : "bg-emerald-400 animate-pulse"}`} />
-                <span>{isRefreshing ? "Syncing..." : "Live Notion Ingest"}</span>
-              </button>
-              <div className="px-3.5 py-2 rounded-xl glass-soft text-xs">
-                <span className="text-slate-400">Audience:</span>{" "}
-                <span className="font-bold text-cyan-300">
-                  {events.reduce((sum, e) => sum + e.registrantCount, 0).toLocaleString()}
-                </span>
-              </div>
-              <div className="px-3.5 py-2 rounded-xl glass-soft text-xs">
-                <span className="text-slate-400">Date:</span>{" "}
-                <span className="font-bold text-white">15 Oct 2026</span>
+    <div className="space-y-6">
+      <SectionHeader
+        title="Schedule for 15 October"
+        subtitle="Each session with its speaker, venue and the hostels its audience travels from. Updates from Notion every five seconds."
+        right={
+          <div className="flex items-center gap-5">
+            <div className="text-sm">
+              <div className="text-ink-400">Registered</div>
+              <div className="font-display text-xl font-semibold text-ink-50 tabular-nums">
+                {events.reduce((sum, e) => sum + e.registrantCount, 0).toLocaleString("en-IN")}
               </div>
             </div>
-          }
-        />
-      </Reveal>
+            <GhostButton
+              onClick={fetchSchedule}
+              disabled={isRefreshing}
+              title="Fetch the latest schedule from Notion"
+              icon={<span className={`w-2 h-2 rounded-full ${isRefreshing ? "bg-steel-300" : "bg-ok-400"}`} />}
+            >
+              {isRefreshing ? "Updating…" : "Update from Notion"}
+            </GhostButton>
+          </div>
+        }
+      />
 
       {loadError && (
-        <div className="p-3 rounded-xl bg-rose-950/40 border border-rose-500/30 text-xs text-rose-200 flex items-center gap-2">
+        <div role="alert" className="px-4 py-3 rounded-md bg-alarm-500/10 border border-alarm-400/30 text-sm text-alarm-200 flex items-center gap-2">
           <AlertTriangle className="w-4 h-4 shrink-0" />
-          <span>{loadError} Ensure the API is running on :8000.</span>
+          <span>{loadError} Check that the API is running on port 8000.</span>
         </div>
       )}
 
-      {/* Filter Bar */}
-      <div className="flex flex-col sm:flex-row items-center justify-between gap-3">
-        <div className="relative w-full sm:w-80">
-          <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <label className="relative w-full sm:w-80">
+          <span className="sr-only">Search the schedule</span>
+          <Search className="w-4 h-4 text-ink-500 absolute left-3 top-1/2 -translate-y-1/2" />
           <input
             type="text"
-            placeholder="Search event, speaker, hosting society..."
+            placeholder="Search by session, speaker or society"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full pl-9 pr-4 py-2 rounded-xl bg-slate-900/90 border border-white/10 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-cyan-500/50"
+            className="w-full h-9 pl-9 pr-3 rounded-md bg-ink-950 border border-white/10 text-sm text-ink-50 placeholder-ink-500 focus:outline-none focus:border-steel-300"
           />
-        </div>
+        </label>
 
-        <div className="flex items-center space-x-2 w-full sm:w-auto overflow-x-auto">
+        <div role="group" aria-label="Session type" className="flex items-center gap-1 overflow-x-auto">
           {["all", "Ceremony", "Keynote", "Panel Discussion"].map((cat) => (
             <button
               key={cat}
               onClick={() => setCategoryFilter(cat)}
-              className={`px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-all ${
-                categoryFilter === cat
-                  ? "bg-cyan-500/20 text-cyan-300 border border-cyan-500/40"
-                  : "text-slate-400 hover:text-slate-200 bg-slate-900/60 border border-white/5"
-              }`}
+              aria-pressed={categoryFilter === cat}
+              className={`h-8 px-3 rounded text-sm whitespace-nowrap border transition-colors duration-100 ${
+                categoryFilter === cat ? "bg-white/[0.08] text-ink-50 border-white/15" : "text-ink-400 hover:text-ink-100 border-transparent"}`}
             >
-              {cat === "all" ? "All Tracks" : cat}
+              {CATEGORY_LABELS[cat]}
             </button>
           ))}
         </div>
       </div>
 
-      {/* Main Split View */}
-      <Reveal className="grid grid-cols-1 lg:grid-cols-12 gap-6" as="div">
-        {/* Timeline Events List (7 cols) */}
-        <div className="lg:col-span-7 space-y-4">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        {/* Timeline: time on the left rail, session on the right */}
+        <ol className="lg:col-span-7 relative">
           {filteredEvents.map((ev) => {
             const isSelected = selectedEvent?.id === ev.id;
+            const [start, end] = ev.timeWindow.split(/\s*[-–]\s*/);
             return (
-              <div
-                key={ev.id}
-                onClick={() => setSelectedEvent(ev)}
-                className={`rail-card p-5 rounded-2xl cursor-pointer transition-all border ${
-                  isSelected
-                    ? "glass-panel border-cyan-500/50 shadow-glow-cyan"
-                    : "glass-soft border-white/5 hover:border-white/20 hover:-translate-y-0.5"
-                }`}
-              >
-                <div className="flex items-start justify-between gap-4">
-                  <div className="space-y-1">
-                    <div className="flex items-center space-x-2.5">
-                      <span className="text-xs font-bold text-cyan-400 flex items-center space-x-1">
-                        <Clock className="w-3.5 h-3.5" />
-                        <span>{ev.timeWindow}</span>
-                      </span>
-                      <span className="text-slate-600">•</span>
-                      <span className="text-xs text-slate-400 font-medium">{ev.hostingSociety}</span>
+              <li key={ev.id} className="grid grid-cols-[72px_1fr] gap-4 pb-3">
+                <div className="pt-5 text-right">
+                  <div className="font-display text-lg font-semibold text-ink-100 tabular-nums leading-none">{start}</div>
+                  {end && <div className="text-xs text-ink-500 tabular-nums mt-1">to {end.replace(" IST", "")}</div>}
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setSelectedEvent(ev)}
+                  aria-pressed={isSelected}
+                  className={`w-full text-left p-5 rounded-lg border transition-colors duration-100 ${
+                    isSelected ? "bg-[var(--surface-2)] border-steel-300/50" : "bg-[var(--surface-1)] border-[var(--line)] hover:border-white/15"} ${
+                    ev.isRelocated ? "border-l-2 border-l-caution-400" : ""}`}
+                >
+                  <div className="flex items-start justify-between gap-4">
+                    <div className="min-w-0 space-y-0.5">
+                      <div className="text-sm text-ink-400">{ev.hostingSociety}</div>
+                      <h3 className="font-display text-lg font-semibold text-ink-50 leading-snug">{ev.title}</h3>
                     </div>
-
-                    <h3 className="text-base font-bold text-white">{ev.title}</h3>
+                    <Pill tone={statusTone(ev.status)} className="shrink-0">{ev.status}</Pill>
                   </div>
 
-                  <span
-                    className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase border shrink-0 ${
-                      ev.status.toUpperCase() === "CANCELLED"
-                        ? "bg-rose-500/20 text-rose-300 border-rose-500/40"
-                        : ev.status.toUpperCase() === "RELOCATED"
-                        ? "bg-amber-500/20 text-amber-300 border-amber-500/40"
-                        : "bg-emerald-500/20 text-emerald-300 border-emerald-500/40"
-                    }`}
-                  >
-                    {ev.status}
-                  </span>
-                </div>
+                  <dl className="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
+                    <div className="min-w-0">
+                      <dt className="text-ink-500">Speaker</dt>
+                      <dd className="text-ink-100 truncate">{ev.speaker.name}</dd>
+                      <dd className="text-ink-400 truncate">{ev.speaker.designation}</dd>
+                    </div>
+                    <div className="min-w-0">
+                      <dt className="text-ink-500">Venue</dt>
+                      <dd className="text-ink-100 truncate">{ev.currentVenue}</dd>
+                      {ev.isRelocated && (
+                        <dd className="text-ink-500 line-through decoration-alarm-400/60 truncate">{ev.originalVenue}</dd>
+                      )}
+                    </div>
+                  </dl>
 
-                {/* Speaker & Venue Footprint */}
-                <div className="mt-3.5 p-3 rounded-xl bg-slate-950/60 border border-white/5 grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
-                  <div>
-                    <span className="text-slate-500 text-[10px] uppercase font-bold">Keynote / Guest:</span>
-                    <div className="font-semibold text-white truncate">{ev.speaker.name}</div>
-                    <div className="text-[11px] text-slate-400 truncate">{ev.speaker.designation}</div>
+                  <div className="mt-3 pt-3 border-t border-white/5 flex items-center justify-between gap-3 text-sm text-ink-400">
+                    <div className="flex items-center gap-4">
+                      <span><span className="text-ink-200 tabular-nums">{ev.registrantCount.toLocaleString("en-IN")}</span> registered</span>
+                      <span className="flex items-center gap-1"><Bus className="w-3.5 h-3.5 text-ink-500" />{ev.hostelDistribution.length} hostels</span>
+                    </div>
+                    <span className="text-xs text-ink-500 font-mono">{ev.id}</span>
                   </div>
-
-                  <div>
-                    <span className="text-slate-500 text-[10px] uppercase font-bold">Assigned Venue:</span>
-                    <div className="font-semibold text-emerald-400 truncate">{ev.currentVenue}</div>
-                    {ev.isRelocated && (
-                      <div className="text-[10px] text-rose-300/80 line-through truncate">
-                        Was: {ev.originalVenue}
-                      </div>
-                    )}
-                  </div>
-                </div>
-
-                {/* Footer Metrics */}
-                <div className="mt-3.5 pt-3 border-t border-white/5 flex items-center justify-between text-xs text-slate-400">
-                  <div className="flex items-center space-x-3">
-                    <span className="flex items-center space-x-1">
-                      <Users className="w-3.5 h-3.5 text-indigo-400" />
-                      <span>{ev.registrantCount} Registered</span>
-                    </span>
-                    <span className="flex items-center space-x-1">
-                      <Bus className="w-3.5 h-3.5 text-cyan-400" />
-                      <span>{ev.hostelDistribution.length} Hostel Cohorts</span>
-                    </span>
-                  </div>
-
-                  <span className="text-[11px] text-slate-500 font-mono">ID: {ev.id}</span>
-                </div>
-              </div>
+                </button>
+              </li>
             );
           })}
-        </div>
+        </ol>
 
-        {/* Selected Event Inspector & Hostel Transport Mapping (5 cols) */}
         <div className="lg:col-span-5">
           {selectedEvent ? (
-            <div className="glass-panel p-6 rounded-2xl sticky top-24 space-y-6">
-              <div>
-                <span className="px-2.5 py-1 rounded-md text-[10px] font-bold uppercase bg-indigo-500/20 text-indigo-300 border border-indigo-500/30">
-                  {selectedEvent.category}
-                </span>
-                <h2 className="text-lg font-black text-white mt-2">{selectedEvent.title}</h2>
-                <div className="text-xs text-cyan-400 font-semibold mt-1 flex items-center space-x-1.5">
-                  <Clock className="w-3.5 h-3.5" />
-                  <span>{selectedEvent.timeWindow} • 15 October 2026</span>
+            <aside className="panel p-6 sticky top-6 space-y-6">
+              <div className="space-y-1">
+                <div className="text-sm text-ink-400">{selectedEvent.category}</div>
+                <h2 className="font-display text-2xl font-semibold text-ink-50 leading-tight">{selectedEvent.title}</h2>
+                <div className="text-sm text-ink-300 flex items-center gap-1.5">
+                  <Clock className="w-3.5 h-3.5 text-ink-500" />
+                  <span>{selectedEvent.timeWindow}, 15 October 2026</span>
                 </div>
               </div>
 
-              {/* Speaker Escort Protocol */}
-              <div className="p-4 rounded-xl bg-slate-900/90 border border-white/10 space-y-2">
-                <div className="flex items-center justify-between text-xs">
-                  <span className="font-bold text-white flex items-center space-x-1.5">
-                    <Mic className="w-4 h-4 text-cyan-400" />
-                    <span>Speaker VIP Protocol</span>
-                  </span>
-                  <span className="text-[10px] text-emerald-400 font-bold uppercase">CONFIRMED</span>
-                </div>
-                <div className="text-xs">
-                  <div className="font-semibold text-slate-200">{selectedEvent.speaker.name}</div>
-                  <div className="text-slate-400 text-[11px]">{selectedEvent.speaker.designation}</div>
-                </div>
-                <div className="pt-2 border-t border-white/5 grid grid-cols-2 gap-2 text-xs">
-                  <div>
-                    <span className="text-slate-500 text-[10px]">Arrival Point</span>
-                    <div className="font-medium text-slate-300">{selectedEvent.speaker.arrivalGate}</div>
-                  </div>
-                  <div>
-                    <span className="text-slate-500 text-[10px]">Assigned VIP Escort</span>
-                    <div className="font-medium text-cyan-300">{selectedEvent.speaker.vipEscortAssigned}</div>
-                  </div>
-                </div>
-              </div>
-
-              {/* Student Hostel Demographics & Transport Shuttles */}
-              <div>
-                <h4 className="text-xs font-bold uppercase tracking-wider text-slate-400 mb-2.5 flex items-center space-x-1.5">
-                  <Bus className="w-4 h-4 text-cyan-400" />
-                  <span>Hostel Registrations & Shuttle Planning</span>
-                </h4>
-                <div className="space-y-2">
-                  {selectedEvent.hostelDistribution.map((hostel, idx) => (
-                    <div
-                      key={idx}
-                      className="p-3 rounded-xl bg-slate-900/80 border border-white/5 flex items-center justify-between text-xs"
-                    >
-                      <div>
-                        <div className="font-semibold text-white">{hostel.hostelName}</div>
-                        <div className="text-[10px] text-cyan-400 font-medium">{hostel.shuttleRoute}</div>
-                      </div>
-                      <div className="text-right">
-                        <div className="font-bold text-white">{hostel.count}</div>
-                        <div className="text-[10px] text-slate-500">Students</div>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-
-              {/* Re-homing Audit Trail */}
               {selectedEvent.isRelocated && (
-                <div className="p-3.5 rounded-xl bg-amber-950/30 border border-amber-500/30 text-xs space-y-1">
-                  <div className="font-bold text-amber-300 flex items-center space-x-1.5">
+                <div className="px-4 py-3 rounded-md bg-caution-500/10 border border-caution-400/30 text-sm space-y-1">
+                  <div className="font-medium text-caution-200 flex items-center gap-1.5">
                     <AlertTriangle className="w-4 h-4" />
-                    <span>Relocation Audit Trace (AT-01)</span>
+                    Moved
                   </div>
-                  <p className="text-slate-300 text-[11px]">
-                    Displaced from <strong>{selectedEvent.originalVenue}</strong> due to Main Auditorium ceiling outage.
-                    Relocated to <strong>{selectedEvent.currentVenue}</strong> with automated SMS broadcast sent to all {selectedEvent.registrantCount} registered hostel students.
+                  <p className="text-ink-300">
+                    Moved from {selectedEvent.originalVenue} to {selectedEvent.currentVenue} because of the Main Auditorium closure. All {selectedEvent.registrantCount.toLocaleString("en-IN")} registered students were sent an SMS.
                   </p>
                 </div>
               )}
-            </div>
+
+              <section className="space-y-2">
+                <h3 className="text-sm font-semibold text-ink-100 flex items-center gap-1.5">
+                  <Mic className="w-4 h-4 text-ink-400" />
+                  Speaker arrival
+                </h3>
+                <div className="text-sm">
+                  <div className="text-ink-100">{selectedEvent.speaker.name}</div>
+                  <div className="text-ink-400">{selectedEvent.speaker.designation}</div>
+                </div>
+                <dl className="grid grid-cols-2 gap-3 text-sm pt-2">
+                  <div>
+                    <dt className="text-ink-500">Arrives at</dt>
+                    <dd className="text-ink-200">{selectedEvent.speaker.arrivalGate}</dd>
+                  </div>
+                  <div>
+                    <dt className="text-ink-500">Escort</dt>
+                    <dd className="text-ink-200">{selectedEvent.speaker.vipEscortAssigned}</dd>
+                  </div>
+                </dl>
+              </section>
+
+              <section className="space-y-2">
+                <h3 className="text-sm font-semibold text-ink-100 flex items-center gap-1.5">
+                  <Bus className="w-4 h-4 text-ink-400" />
+                  Where the audience comes from
+                </h3>
+                <table className="w-full text-sm">
+                  <thead className="sr-only">
+                    <tr><th>Hostel</th><th>Shuttle</th><th>Students</th></tr>
+                  </thead>
+                  <tbody>
+                    {selectedEvent.hostelDistribution.map((hostel, idx) => (
+                      <tr key={idx} className="border-b border-white/5 last:border-0">
+                        <td className="py-2 pr-3">
+                          <div className="text-ink-100">{hostel.hostelName}</div>
+                          <div className="text-xs text-ink-500">{hostel.shuttleRoute}</div>
+                        </td>
+                        <td className="py-2 text-right text-ink-100 tabular-nums align-top">{hostel.count}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </section>
+            </aside>
           ) : (
-            <div className="glass-panel p-12 text-center text-slate-500 text-xs">
-              Select an event to inspect attendee demographics and transport shuttles.
+            <div className="panel p-12 text-center text-sm text-ink-500">
+              Select a session to see its speaker and where the audience is coming from.
             </div>
           )}
         </div>
-      </Reveal>
+      </div>
     </div>
   );
 };

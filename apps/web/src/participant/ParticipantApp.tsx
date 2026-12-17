@@ -1,3 +1,4 @@
+import { PassCard } from '../components/illustrations';
 import React, { useState } from 'react';
 import { ParticipantNotice, ParticipantScheduleItem, QueuedOfflineScan } from './types';
 import { OfflineScanQueueManager } from './OfflineScanQueue';
@@ -73,164 +74,107 @@ export const ParticipantApp: React.FC = () => {
     setQueuedCount(offlineQueueManager.getQueue().length);
   };
 
+  const tabs: Array<{ id: typeof activeTab; label: string; count?: number }> = [
+    { id: 'schedule', label: 'Schedule' },
+    { id: 'notices', label: 'Changes', count: notices.length },
+    { id: 'pass', label: 'My pass' },
+  ];
+
   return (
-    <div style={{ maxWidth: '600px', margin: '0 auto', padding: '16px', color: '#f8fafc', fontFamily: 'sans-serif' }}>
-      <header style={{ marginBottom: '16px', borderBottom: '1px solid #334155', paddingBottom: '12px', display: 'flex', alignItems: 'center', gap: '12px' }}>
-        <img src="/logo.png" alt="KoreX Logo" style={{ width: '40px', height: '40px', objectFit: 'contain', borderRadius: '8px', border: '1px solid rgba(255,255,255,0.1)', background: '#020617', padding: '2px' }} />
+    <div className="max-w-xl mx-auto p-4 text-ink-50 font-sans">
+      <header className="mb-4 pb-3 border-b border-white/10 flex items-center gap-3">
+        <img src="/logo.png" alt="KoreX" className="w-10 h-10 object-contain rounded-md border border-white/10 bg-ink-950 p-0.5" />
         <div>
-          <h1 style={{ margin: 0, fontSize: '1.3rem', color: '#38bdf8' }}>KoreX Participant Pass</h1>
-          <p style={{ margin: '2px 0 0', fontSize: '0.8rem', color: '#94a3b8' }}>
-            Live Event Companion · KIIT KBC 2026
-          </p>
+          <h1 className="font-display text-xl font-semibold leading-tight">Your KBC 2026 pass</h1>
+          <p className="text-sm text-ink-400">KIIT Business Conclave, 15 October</p>
         </div>
       </header>
 
-      {/* Navigation tabs */}
-      <nav aria-label="Participant Tabs" style={{ display: 'flex', gap: '8px', marginBottom: '16px' }}>
-        <button
-          onClick={() => setActiveTab('schedule')}
-          style={{
-            flex: 1,
-            padding: '8px 12px',
-            backgroundColor: activeTab === 'schedule' ? '#0284c7' : '#1e293b',
-            color: '#fff',
-            border: 'none',
-            borderRadius: '6px',
-            cursor: 'pointer',
-            fontWeight: 600,
-          }}
-        >
-          Schedule
-        </button>
-        <button
-          onClick={() => setActiveTab('notices')}
-          style={{
-            flex: 1,
-            padding: '8px 12px',
-            backgroundColor: activeTab === 'notices' ? '#0284c7' : '#1e293b',
-            color: '#fff',
-            border: 'none',
-            borderRadius: '6px',
-            cursor: 'pointer',
-            fontWeight: 600,
-            position: 'relative',
-          }}
-        >
-          Notices {notices.length > 0 && <span style={{ marginLeft: '4px', background: '#ef4444', borderRadius: '10px', padding: '2px 6px', fontSize: '0.75rem' }}>{notices.length}</span>}
-        </button>
-        <button
-          onClick={() => setActiveTab('pass')}
-          style={{
-            flex: 1,
-            padding: '8px 12px',
-            backgroundColor: activeTab === 'pass' ? '#0284c7' : '#1e293b',
-            color: '#fff',
-            border: 'none',
-            borderRadius: '6px',
-            cursor: 'pointer',
-            fontWeight: 600,
-          }}
-        >
-          QR Pass
-        </button>
+      <nav aria-label="Pass sections" className="grid grid-cols-3 gap-1 p-0.5 mb-4 rounded-md border border-white/10 bg-ink-950">
+        {tabs.map((t) => (
+          <button
+            key={t.id}
+            onClick={() => setActiveTab(t.id)}
+            aria-pressed={activeTab === t.id}
+            className={`h-9 rounded text-sm font-medium transition-colors duration-100 ${
+              activeTab === t.id ? 'bg-white/[0.08] text-ink-50' : 'text-ink-400 hover:text-ink-100'}`}
+          >
+            {t.label}
+            {t.count ? <span className="ml-1.5 inline-grid place-items-center min-w-5 h-5 px-1 rounded-full bg-alarm-500 text-white text-xs">{t.count}</span> : null}
+          </button>
+        ))}
       </nav>
 
-      {/* Schedule View */}
       {activeTab === 'schedule' && (
-        <div>
-          <h2 style={{ fontSize: '1.1rem', marginBottom: '12px' }}>Your Personalized Schedule</h2>
-          {schedule.map(item => (
-            <div
-              key={item.sessionId}
-              style={{
-                backgroundColor: '#1e293b',
-                padding: '12px 16px',
-                borderRadius: '8px',
-                marginBottom: '10px',
-                borderLeft: item.isRelocated ? '4px solid #f59e0b' : '4px solid #3b82f6',
-              }}
-            >
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <strong style={{ fontSize: '0.95rem' }}>{item.title}</strong>
-                {item.isRelocated && (
-                  <span style={{ fontSize: '0.75rem', background: '#78350f', color: '#fde68a', padding: '2px 6px', borderRadius: '4px' }}>
-                    Relocated
+        <section>
+          <h2 className="text-sm font-semibold text-ink-100 mb-3">Your sessions</h2>
+          <ul className="space-y-2.5">
+            {schedule.map((item) => (
+              <li
+                key={item.sessionId}
+                className={`panel p-4 ${item.isRelocated ? 'border-l-2 border-l-caution-400' : ''}`}
+              >
+                <div className="flex items-start justify-between gap-3">
+                  <strong className="font-display text-base font-semibold">{item.title}</strong>
+                  {item.isRelocated && (
+                    <span className="text-xs px-1.5 py-0.5 rounded bg-caution-500/15 text-caution-200 border border-caution-400/35">Moved</span>
+                  )}
+                </div>
+                <div className="text-sm text-ink-300 mt-1">
+                  {item.venueName}, {item.timeWindow}
+                </div>
+                <div className="mt-3 flex items-center justify-between">
+                  <span className={`text-sm ${item.checkedIn ? 'text-ok-300' : 'text-ink-400'}`}>
+                    {item.checkedIn ? 'Checked in' : 'Not checked in'}
                   </span>
-                )}
-              </div>
-              <div style={{ fontSize: '0.85rem', color: '#cbd5e1', marginTop: '6px' }}>
-                📍 {item.venueName} · 🕒 {item.timeWindow}
-              </div>
-              <div style={{ marginTop: '10px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <span style={{ fontSize: '0.8rem', color: item.checkedIn ? '#4ade80' : '#94a3b8' }}>
-                  {item.checkedIn ? '✓ Checked In' : 'Not Checked In'}
-                </span>
-                {!item.checkedIn && (
-                  <button
-                    onClick={() => handleSimulateCheckIn(item.sessionId)}
-                    style={{
-                      padding: '4px 10px',
-                      backgroundColor: '#3b82f6',
-                      color: '#fff',
-                      border: 'none',
-                      borderRadius: '4px',
-                      cursor: 'pointer',
-                      fontSize: '0.8rem',
-                    }}
-                  >
-                    Quick Check-In
-                  </button>
-                )}
-              </div>
-            </div>
-          ))}
-        </div>
+                  {!item.checkedIn && (
+                    <button
+                      onClick={() => handleSimulateCheckIn(item.sessionId)}
+                      className="h-8 px-3 rounded-md bg-ink-100 text-ink-950 hover:bg-white text-sm font-semibold transition-colors duration-100"
+                    >
+                      Check in
+                    </button>
+                  )}
+                </div>
+              </li>
+            ))}
+          </ul>
+        </section>
       )}
 
-      {/* Notices View */}
       {activeTab === 'notices' && (
-        <div>
-          <h2 style={{ fontSize: '1.1rem', marginBottom: '12px' }}>Operational Alerts & Venue Updates</h2>
-          {notices.map(notice => (
-            <div
-              key={notice.noticeId}
-              style={{
-                backgroundColor: '#1e293b',
-                padding: '14px',
-                borderRadius: '8px',
-                marginBottom: '12px',
-                border: '1px solid #475569',
-              }}
-            >
-              <div style={{ display: 'flex', justifyContent: 'space-between', color: '#f59e0b', fontWeight: 600, fontSize: '0.9rem' }}>
-                <span>⚠️ {notice.sessionTitle}</span>
-                <span style={{ fontSize: '0.75rem', color: '#94a3b8' }}>{notice.timestamp}</span>
-              </div>
-              <div style={{ fontSize: '0.85rem', marginTop: '8px', lineHeight: '1.4' }}>
-                <div><strong>Previous Venue:</strong> {notice.oldVenue}</div>
-                <div><strong>New Venue:</strong> {notice.newVenue}</div>
-                <div><strong>Effective Time:</strong> {notice.effectiveTime}</div>
-                <div style={{ marginTop: '6px', color: '#38bdf8' }}><strong>Action:</strong> {notice.actionRequired}</div>
-              </div>
-            </div>
-          ))}
-        </div>
+        <section>
+          <h2 className="text-sm font-semibold text-ink-100 mb-3">Changes to your sessions</h2>
+          <ul className="space-y-3">
+            {notices.map((notice) => (
+              <li key={notice.noticeId} className="panel p-4 border-l-2 border-l-caution-400">
+                <div className="flex justify-between gap-3">
+                  <span className="font-medium text-caution-200">{notice.sessionTitle}</span>
+                  <span className="text-xs text-ink-500">{notice.timestamp}</span>
+                </div>
+                <dl className="mt-2 text-sm space-y-0.5">
+                  <div><dt className="inline text-ink-400">Was at </dt><dd className="inline line-through text-ink-400">{notice.oldVenue}</dd></div>
+                  <div><dt className="inline text-ink-400">Now at </dt><dd className="inline text-ink-50">{notice.newVenue}</dd></div>
+                  <div><dt className="inline text-ink-400">From </dt><dd className="inline text-ink-200">{notice.effectiveTime}</dd></div>
+                </dl>
+                <p className="mt-2 text-sm text-ink-100">{notice.actionRequired}</p>
+              </li>
+            ))}
+          </ul>
+        </section>
       )}
 
-      {/* QR Pass View */}
       {activeTab === 'pass' && (
-        <div style={{ textAlign: 'center', backgroundColor: '#1e293b', padding: '24px', borderRadius: '12px' }}>
-          <h2 style={{ fontSize: '1.1rem', margin: '0 0 12px' }}>Participant Digital Pass</h2>
-          <div style={{ background: '#fff', width: '180px', height: '180px', margin: '0 auto 16px', borderRadius: '8px', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#000', fontWeight: 'bold' }}>
-            [QR CODE: part_001]
+        <section className="panel p-6 text-center">
+          <h2 className="sr-only">My pass</h2>
+          <PassCard className="w-full max-w-xs h-auto mx-auto" />
+          <div className="mt-4 text-sm text-ink-400">
+            Pass ID <code className="font-mono text-ink-200">part_op_001</code>
           </div>
-          <div style={{ fontSize: '0.85rem', color: '#94a3b8' }}>
-            ID: <code style={{ color: '#38bdf8' }}>part_op_001</code>
+          <div className="mt-1 text-sm text-ink-400">
+            Check-ins waiting to upload: <strong className="text-ink-100">{queuedCount}</strong>
           </div>
-          <div style={{ fontSize: '0.8rem', color: '#cbd5e1', marginTop: '8px' }}>
-            Offline Queued Scans: <strong>{queuedCount}</strong>
-          </div>
-        </div>
+        </section>
       )}
     </div>
   );

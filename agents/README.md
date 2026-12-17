@@ -12,9 +12,8 @@ assigned to it in [`../SPRINT_IMPLEMENTATION_PLAN.md`](../SPRINT_IMPLEMENTATION_
 - Every **task** in the sprint plan is tagged `[Agent: NN-slug]`. That tag points to the agent file here.
 - Each `agents/NN-*.md` is the human/AI-readable **jurisdiction contract** (mission, OWNS/READ/MUST-NOT-TOUCH,
   requirement mandate, guardrails, checklists, Definition of Done).
-- Each matching `.claude/agents/<slug>.md` is the **Claude Code subagent** definition. Its system prompt simply
-  says: *read your `agents/NN-slug.md` + the relevant sprint section first, stay inside your OWNS paths, and
-  report handoffs.* The reference doc is the single source of truth — the subagent is the launcher.
+- Any assistant or tool that works on a task should read the matching `agents/NN-slug.md` and the relevant sprint
+  section first, stay inside that agent's OWNS paths, and report handoffs.
 
 ## Roster
 | # | Agent (slug) | Jurisdiction (OWNS) | Primary requirement mandate |
