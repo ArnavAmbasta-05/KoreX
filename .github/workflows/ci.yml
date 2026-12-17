@@ -194,7 +194,7 @@ jobs:
         uses: docker/build-push-action@v6
         with:
           context: .
-          file: infra/docker/api.Dockerfile
+          file: infra/Dockerfile.api
           push: false
           tags: korex-api:ci
           cache-from: type=gha
