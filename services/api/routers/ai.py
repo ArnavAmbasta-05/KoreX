@@ -4,24 +4,24 @@ from __future__ import annotations
 
 import os
 import uuid
-import httpx
 from typing import Any
+
+import httpx
 from dotenv import load_dotenv
 
 load_dotenv()
 
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, Depends
 from pydantic import BaseModel, Field
 
 from ai.explainer import AIExplainer
 from ai.graphs.supervisor import EventSupervisorService
-from ai.security import PromptSecurityGuard
 from ai.tracing import AITraceManager
+from packages.contracts.auth import AuthUser
 from packages.contracts.envelope import ResponseEnvelope, make_success_envelope
 from packages.contracts.logging import get_logger
 from services.api.auth.dependencies import get_current_user
 from services.api.auth.rbac import Permission, require_permission
-from packages.contracts.auth import AuthUser
 
 logger = get_logger(__name__)
 
@@ -35,6 +35,7 @@ _trace_manager = AITraceManager()
 # ---------------------------------------------------------------------------
 # Request / Response Schemas
 # ---------------------------------------------------------------------------
+
 
 class StartRunRequest(BaseModel):
     event_id: str = Field(default="evt_kbc2026", description="Event ID")
@@ -69,6 +70,7 @@ class AIResponseData(BaseModel):
 # ---------------------------------------------------------------------------
 # Endpoints
 # ---------------------------------------------------------------------------
+
 
 @router.post(
     "/runs",
@@ -149,8 +151,7 @@ async def chat_with_gemini_copilot(
     current_user: AuthUser = Depends(get_current_user),
 ) -> ResponseEnvelope[dict[str, Any]]:
     """Answers operator operational queries live using Gemini with grounding context."""
-    import os
-    from services.api.ai_guard import inspect_prompt, GUARD_SYSTEM_PREFIX
+    from services.api.ai_guard import GUARD_SYSTEM_PREFIX, inspect_prompt
 
     # Anti-jailbreak / prompt-injection guard: run BEFORE touching the LLM.
     guard = inspect_prompt(request.prompt)
@@ -184,20 +185,39 @@ async def chat_with_gemini_copilot(
     # Dynamically query Live Notion Workspace State
     token = os.environ.get("NOTION_API_KEY", "")
     lower_prompt = request.prompt.lower().strip()
-    
+
     live_notion_sessions = []
     notion_patch_applied = None
 
     # Check for operational action triggers: cancel, restore/undo, relocate, reschedule, confirm, email/broadcast
-    is_restore = any(w in lower_prompt for w in ["undo", "reinstate", "restore", "uncancel", "un-cancel", "reopen", "bring back", "schedule again", "re-schedule"])
+    is_restore = any(
+        w in lower_prompt
+        for w in [
+            "undo",
+            "reinstate",
+            "restore",
+            "uncancel",
+            "un-cancel",
+            "reopen",
+            "bring back",
+            "schedule again",
+            "re-schedule",
+        ]
+    )
     is_cancel = any(w in lower_prompt for w in ["cancel", "drop", "remove"]) and not is_restore
-    is_relocate = any(w in lower_prompt for w in ["move", "relocate", "reschedule", "change venue", "change to", "confirm"]) and not is_restore
-    is_notify = any(w in lower_prompt for w in ["email", "notify", "broadcast", "send mail", "send message", "alert", "inform"]) and not (is_cancel or is_restore or is_relocate)
+    is_relocate = (
+        any(w in lower_prompt for w in ["move", "relocate", "reschedule", "change venue", "change to", "confirm"])
+        and not is_restore
+    )
+    is_notify = any(
+        w in lower_prompt for w in ["email", "notify", "broadcast", "send mail", "send message", "alert", "inform"]
+    ) and not (is_cancel or is_restore or is_relocate)
 
     email_dispatch_applied = None
     if is_notify:
         try:
             from integrations.email.emailjs_client import EmailJSClient, EmailNotificationPayload
+
             email_client = EmailJSClient()
             target_title = "Opening Keynote & Welcome Address"
             if "valedictory" in full_lookup_text:
@@ -206,7 +226,7 @@ async def chat_with_gemini_copilot(
                 target_title = "Future of Autonomous Campus Mobility"
             elif "ai in event" in full_lookup_text:
                 target_title = "AI in Event Operations & CP-SAT Optimizations"
-            
+
             pax = 580 if "keynote" in target_title.lower() else (600 if "valedictory" in target_title.lower() else 380)
             res = await email_client.send_event_change_email(
                 EmailNotificationPayload(
@@ -231,13 +251,23 @@ async def chat_with_gemini_copilot(
 
     if token:
         try:
-            headers = {"Authorization": f"Bearer {token}", "Notion-Version": "2022-06-28", "Content-Type": "application/json"}
+            headers = {
+                "Authorization": f"Bearer {token}",
+                "Notion-Version": "2022-06-28",
+                "Content-Type": "application/json",
+            }
             async with httpx.AsyncClient(timeout=10.0) as client:
-                search_res = await client.post("https://api.notion.com/v1/search", headers=headers, json={"query": "Master Event Sessions Timeline"})
+                search_res = await client.post(
+                    "https://api.notion.com/v1/search",
+                    headers=headers,
+                    json={"query": "Master Event Sessions Timeline"},
+                )
                 if search_res.status_code == 200:
                     for db in search_res.json().get("results", []):
                         db_id = db.get("id")
-                        rows_res = await client.post(f"https://api.notion.com/v1/databases/{db_id}/query", headers=headers, json={})
+                        rows_res = await client.post(
+                            f"https://api.notion.com/v1/databases/{db_id}/query", headers=headers, json={}
+                        )
                         for row in rows_res.json().get("results", []):
                             props = row.get("properties", {})
                             title_list = props.get("Session Title", {}).get("title", [])
@@ -246,26 +276,36 @@ async def chat_with_gemini_copilot(
                             venue_list = props.get("Assigned Venue", {}).get("rich_text", [])
                             venue_val = venue_list[0].get("plain_text", "") if venue_list else ""
                             row_id = row.get("id")
-                            
+
                             # Check if this row is mentioned in user prompt OR in recent conversational context
                             title_words = [w for w in title.lower().split() if len(w) > 3]
-                            is_match = any(w in lower_prompt for w in title_words) or \
-                                       ("keynote" in full_lookup_text and "keynote" in title.lower()) or \
-                                       ("valedictory" in full_lookup_text and "valedictory" in title.lower()) or \
-                                       ("ai in event" in full_lookup_text and "ai in event" in title.lower())
-                            
+                            is_match = (
+                                any(w in lower_prompt for w in title_words)
+                                or ("keynote" in full_lookup_text and "keynote" in title.lower())
+                                or ("valedictory" in full_lookup_text and "valedictory" in title.lower())
+                                or ("ai in event" in full_lookup_text and "ai in event" in title.lower())
+                            )
+
                             if is_restore and (is_match or status_val == "CANCELLED"):
                                 patch_body = {"properties": {"Status": {"select": {"name": "SCHEDULED"}}}}
-                                patch_res = await client.patch(f"https://api.notion.com/v1/pages/{row_id}", headers=headers, json=patch_body)
+                                patch_res = await client.patch(
+                                    f"https://api.notion.com/v1/pages/{row_id}", headers=headers, json=patch_body
+                                )
                                 if patch_res.status_code == 200:
                                     status_val = "SCHEDULED"
-                                    notion_patch_applied = f"Session '{title}' was restored to SCHEDULED in Notion (Page ID: {row_id})."
+                                    notion_patch_applied = (
+                                        f"Session '{title}' was restored to SCHEDULED in Notion (Page ID: {row_id})."
+                                    )
                             elif is_cancel and is_match:
                                 patch_body = {"properties": {"Status": {"select": {"name": "CANCELLED"}}}}
-                                patch_res = await client.patch(f"https://api.notion.com/v1/pages/{row_id}", headers=headers, json=patch_body)
+                                patch_res = await client.patch(
+                                    f"https://api.notion.com/v1/pages/{row_id}", headers=headers, json=patch_body
+                                )
                                 if patch_res.status_code == 200:
                                     status_val = "CANCELLED"
-                                    notion_patch_applied = f"Session '{title}' status updated to CANCELLED in Notion (Page ID: {row_id})."
+                                    notion_patch_applied = (
+                                        f"Session '{title}' status updated to CANCELLED in Notion (Page ID: {row_id})."
+                                    )
                             elif is_relocate and is_match:
                                 target_v = "Open Air Theatre"
                                 if "seminar" in lower_prompt or "campus 7" in lower_prompt:
@@ -274,27 +314,43 @@ async def chat_with_gemini_copilot(
                                     target_v = "Campus 15 Auditorium"
                                 elif "campus 3" in lower_prompt or "lawn" in lower_prompt:
                                     target_v = "Campus 3 Central Lawn"
-                                
+
                                 patch_body = {
                                     "properties": {
                                         "Status": {"select": {"name": "RELOCATED"}},
-                                        "Assigned Venue": {"rich_text": [{"type": "text", "text": {"content": f"{target_v} (Relocated via AI)"}}]},
+                                        "Assigned Venue": {
+                                            "rich_text": [  # type: ignore[dict-item]
+                                                {"type": "text", "text": {"content": f"{target_v} (Relocated via AI)"}}
+                                            ]
+                                        },
                                     }
                                 }
-                                patch_res = await client.patch(f"https://api.notion.com/v1/pages/{row_id}", headers=headers, json=patch_body)
+                                patch_res = await client.patch(
+                                    f"https://api.notion.com/v1/pages/{row_id}", headers=headers, json=patch_body
+                                )
                                 if patch_res.status_code == 200:
                                     status_val = "RELOCATED"
                                     venue_val = f"{target_v} (Relocated via AI)"
-                                    notion_patch_applied = f"Session '{title}' relocated to '{target_v}' in Notion (Page ID: {row_id})."
-                            
+                                    notion_patch_applied = (
+                                        f"Session '{title}' relocated to '{target_v}' in Notion (Page ID: {row_id})."
+                                    )
+
                             live_notion_sessions.append(f"• {title}: Venue='{venue_val}', Status='{status_val}'")
         except Exception as exc:
             logger.warning("notion.live_query_patch_failed", error=str(exc))
 
-    notion_live_summary = "\n".join(live_notion_sessions) if live_notion_sessions else "No active Notion sessions fetched."
+    notion_live_summary = (
+        "\n".join(live_notion_sessions) if live_notion_sessions else "No active Notion sessions fetched."
+    )
 
     narrative = f"[Grounded Response] For query '{request.prompt}': All relocated sessions have been re-assigned with zero time overlap and full seat compliance."
-    sources = ["tool:venue_resolver", "tool:volunteer_solver", "tool:carto_mcp_spatial", "notion:udit_pandya_workspace", f"model:{model_name}"]
+    sources = [
+        "tool:venue_resolver",
+        "tool:volunteer_solver",
+        "tool:carto_mcp_spatial",
+        "notion:udit_pandya_workspace",
+        f"model:{model_name}",
+    ]
     is_live = False
 
     candidate_models = [
@@ -305,11 +361,13 @@ async def chat_with_gemini_copilot(
 
     if api_key:
         extra_notion_note = f"\n[LIVE NOTION ACTION EXECUTED: {notion_patch_applied}]\n" if notion_patch_applied else ""
-        extra_email_note = f"\n[LIVE EMAIL & BROADCAST DISPATCH RESULT:\n{email_dispatch_applied}]\n" if email_dispatch_applied else ""
+        extra_email_note = (
+            f"\n[LIVE EMAIL & BROADCAST DISPATCH RESULT:\n{email_dispatch_applied}]\n" if email_dispatch_applied else ""
+        )
         conversation_context_block = f"\nRECENT CONVERSATION HISTORY:\n{history_str}\n" if history_str else ""
         system_prompt = (
-            GUARD_SYSTEM_PREFIX +
-            "You are the KoreX AI Operational Supervisor for KIIT University Event Command Center.\n"
+            GUARD_SYSTEM_PREFIX
+            + "You are the KoreX AI Operational Supervisor for KIIT University Event Command Center.\n"
             "You are connected LIVE to Udit Pandya's Notion workspace and the KoreX/EmailJS Multi-Channel Notification Gateway.\n\n"
             f"{conversation_context_block}"
             f"LIVE AUTHORITATIVE NOTION DATABASE STATE (Real-time sync):\n"
@@ -342,18 +400,19 @@ async def chat_with_gemini_copilot(
                             narrative = gen_text
                             is_live = True
                             model_name = cand
-                            sources = ["tool:venue_resolver", "tool:volunteer_solver", "tool:carto_mcp_spatial", "notion:udit_pandya_workspace", f"model:{cand}"]
+                            sources = [
+                                "tool:venue_resolver",
+                                "tool:volunteer_solver",
+                                "tool:carto_mcp_spatial",
+                                "notion:udit_pandya_workspace",
+                                f"model:{cand}",
+                            ]
                             break
                     else:
                         logger.warning("gemini.chat_failed", cand=cand, status=resp.status_code, body=resp.text[:120])
             except Exception as exc:
                 logger.error("gemini.chat_exception", cand=cand, exc=str(exc))
                 continue
-
-
-
-
-
 
     return make_success_envelope(
         data={
@@ -395,4 +454,3 @@ async def generate_explanation(
         "grounding_sources": explanation.grounding_sources,
     }
     return make_success_envelope(data=data, request_id=str(uuid.uuid4()))
-

@@ -5,7 +5,6 @@ Provides deterministic rule execution and structured templated explanations when
 
 from __future__ import annotations
 
-from typing import Any
 from ai.explainer import AI_SUMMARY_LABEL, AIExplanationResult
 
 

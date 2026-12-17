@@ -11,10 +11,10 @@ Validates:
 
 from __future__ import annotations
 
-import pytest
 import httpx
+import pytest
 
-from packages.contracts.attendance import CredentialType, ScanIngestRequest
+from packages.contracts.attendance import ScanIngestRequest
 from packages.contracts.notifications import ChannelType, DeliveryStatus
 from services.api.auth.providers import DevLoginProvider
 from services.api.main import app

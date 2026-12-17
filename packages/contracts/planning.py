@@ -2,16 +2,14 @@
 
 from __future__ import annotations
 
-from datetime import datetime, time
 from enum import StrEnum
-from typing import Any
 
-from pydantic import BaseModel, ConfigDict, Field
-
+from pydantic import BaseModel, Field
 
 # ---------------------------------------------------------------------------
 # Solver & Optimization Status
 # ---------------------------------------------------------------------------
+
 
 class SolverStatus(StrEnum):
     OPTIMAL = "optimal"
@@ -23,6 +21,7 @@ class SolverStatus(StrEnum):
 # ---------------------------------------------------------------------------
 # Venue Resolution Schemas (S3-T2)
 # ---------------------------------------------------------------------------
+
 
 class VenueRejectionReason(BaseModel):
     venue_id: str
@@ -72,6 +71,7 @@ class VenueResolutionResult(BaseModel):
 # Volunteer Reallocation Schemas (S3-T3)
 # ---------------------------------------------------------------------------
 
+
 class VolunteerAssignmentChange(BaseModel):
     action: str = Field(..., description="removed, assigned, standby_activated, untouched")
     staff_id: str
@@ -99,6 +99,7 @@ class VolunteerReallocationResult(BaseModel):
 # ---------------------------------------------------------------------------
 # Task Planning & Slack Schemas (S3-T4)
 # ---------------------------------------------------------------------------
+
 
 class PlannedTask(BaseModel):
     task_id: str = Field(..., description="Canonical task identifier (e.g. N01, N08)")
@@ -133,6 +134,7 @@ class TaskPlanResult(BaseModel):
 # ---------------------------------------------------------------------------
 # Infeasible State & Manual Queue Schemas (S3-T5, AT-09)
 # ---------------------------------------------------------------------------
+
 
 class ManualActionOption(BaseModel):
     rank: int

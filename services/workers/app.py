@@ -27,13 +27,13 @@ app.conf.update(
 )
 
 
-@app.task(name="korex.health_check")
+@app.task(name="korex.health_check")  # type: ignore[untyped-decorator]
 def health_check() -> dict[str, str]:
     """Celery health check task — verifies the worker is alive."""
     return {"status": "ok", "worker": "korex"}
 
 
-@app.task(name="korex.seed_placeholder")
+@app.task(name="korex.seed_placeholder")  # type: ignore[untyped-decorator]
 def seed_placeholder() -> dict[str, str]:
     """Placeholder task — will be replaced in S0-T6 with real seeding logic."""
     return {"status": "seeded"}

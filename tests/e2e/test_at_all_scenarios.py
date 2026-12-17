@@ -8,16 +8,10 @@ from ai.explainer import AI_SUMMARY_LABEL, AIExplainer
 from integrations.notion import (
     NotionCommitPlanBuilder,
     NotionConflictDetector,
-    NotionPropertyMapper,
-    StaleNotionProposalConflictError,
 )
-from packages.contracts.crowd import AlertSeverity
-from packages.contracts.knowledge import RAGQuery
 from packages.contracts.planning import SolverStatus
 from packages.contracts.weather import WeatherHazardType, WeatherSignal
 from packages.domain.seed import load_golden_seed
-from services.workers.attendance.credentials import AttendanceCredentialService
-from services.workers.attendance.ingest import ScanIngestService
 from services.workers.crowd.service import CrowdSafetyService
 from services.workers.notifications.service import (
     MassDispatchRequiresApprovalError,
@@ -38,17 +32,17 @@ class TestCompleteAcceptanceScenariosMatrix:
         seed = load_golden_seed()
         resolver = VenueResolver()
         res = resolver.resolve_disrupted_sessions(seed=seed, unavailable_venue_id="ven_main_aud")
-        
+
         assert res.status == SolverStatus.OPTIMAL
         assert len(res.assignments) == 4
-        
+
         # Build Notion write plan
         builder = NotionCommitPlanBuilder()
         plan = builder.build_golden_write_plan(
             proposal_id="prop_kbc_disruption_001",
             event_id="evt_kbc2026",
         )
-        
+
         assert len(plan.operations) == 32
 
     def test_at_02_weather_escalation_and_chained_oat_storm(self):
@@ -63,7 +57,7 @@ class TestCompleteAcceptanceScenariosMatrix:
             lightning_probability_pct=90,
             confidence_score=0.94,
         )
-        
+
         branch = weather_svc.generate_weather_branch(
             parent_plan_id="prop_kbc_disruption_001",
             disrupted_outdoor_venue_id="ven_campus_6_oat",
@@ -71,7 +65,7 @@ class TestCompleteAcceptanceScenariosMatrix:
             sessions_at_risk=[{"session_id": "ses_opening", "title": "Opening Ceremony"}],
             backup_indoor_venues=[{"venue_id": "ven_multipurpose_hall_c6"}],
         )
-        
+
         assert branch.parent_plan_id == "prop_kbc_disruption_001"
         assert branch.mitigation_action == "INDOOR_RELOCATION"
         assert branch.relocated_sessions[0]["new_venue_id"] == "ven_multipurpose_hall_c6"
@@ -83,7 +77,7 @@ class TestCompleteAcceptanceScenariosMatrix:
             disrupted_vehicle_id="veh_shuttle_02",
             reason="Battery management system fault",
         )
-        
+
         assert plan.disrupted_vehicle_id == "veh_shuttle_02"
         assert plan.reallocated_vehicle_id == "veh_bus_standby_a"
         assert plan.recalculated_capacity == 50
@@ -96,7 +90,7 @@ class TestCompleteAcceptanceScenariosMatrix:
             zone_id="corridor_link_c6_c7",
             surge_count=290,
         )
-        
+
         assert alert is not None
         assert proposal.requires_operator_confirm is True
         assert proposal.alternate_gate_id == "gate_2_east"
@@ -110,7 +104,7 @@ class TestCompleteAcceptanceScenariosMatrix:
             current_headcount=245,
             max_capacity=250,
         )
-        
+
         assert advisory is not None
         assert "Auditorium (Campus 7)" in advisory.title
         assert "245/250" in advisory.message
@@ -119,7 +113,7 @@ class TestCompleteAcceptanceScenariosMatrix:
     async def test_at_06_notion_inbound_edit_and_conflict_detection(self):
         """AT-06: Operator mutates session in Notion concurrently -> Conflict detected -> Re-sync & alert."""
         detector = NotionConflictDetector()
-        
+
         # Check conflict when target page is modified past baseline
         report = await detector.check_conflicts(
             target_page_ids=["page_ses_01"],
@@ -134,7 +128,7 @@ class TestCompleteAcceptanceScenariosMatrix:
         seed = load_golden_seed()
         resolver = VenueResolver()
         res = resolver.resolve_disrupted_sessions(seed=seed, unavailable_venue_id="ven_main_aud")
-        
+
         summary = explainer.generate_grounded_summary(
             trigger_reason="Main Auditorium outage",
             relocated_sessions=[{"name": a.session_name} for a in res.assignments],
@@ -150,7 +144,7 @@ class TestCompleteAcceptanceScenariosMatrix:
         notif_svc = NotificationService()
         drafts = notif_svc.get_drafts()
         target_draft_id = drafts[0].draft_id
-        
+
         with pytest.raises(MassDispatchRequiresApprovalError):
             await notif_svc.dispatch_notification(
                 draft_id=target_draft_id,
@@ -167,7 +161,7 @@ class TestCompleteAcceptanceScenariosMatrix:
             registrants=4000,
             available_candidate_capacities={"Seminar Hall": 250, "LH-3": 150},
         )
-        
+
         assert res.status == SolverStatus.INFEASIBLE
         assert len(res.manual_action_options) >= 3
 
@@ -179,10 +173,10 @@ class TestCompleteAcceptanceScenariosMatrix:
             event_name="KIIT Fest 2026",
             telemetry={"total_sessions": 48, "completed_sessions": 47},
         )
-        
+
         assert report.event_id == "evt_kbc_2026"
         assert report.completed_sessions == 47
-        
+
         ki = rag_svc.generate_knowledge_item(
             tenant_id="kiit_fest_ops",
             source_event_id="evt_kbc_2026",

@@ -25,9 +25,7 @@ from packages.contracts.correlation import correlation_id_var
 _CONFIGURED: bool = False
 
 
-def _add_correlation_id(
-    _logger: Any, _method: str, event_dict: dict[str, Any]
-) -> dict[str, Any]:
+def _add_correlation_id(_logger: Any, _method: str, event_dict: dict[str, Any]) -> dict[str, Any]:
     """Inject the current correlation ID into every log record."""
     cid = correlation_id_var.get(None)
     if cid is not None:
@@ -35,9 +33,7 @@ def _add_correlation_id(
     return event_dict
 
 
-def _add_otel_context(
-    _logger: Any, _method: str, event_dict: dict[str, Any]
-) -> dict[str, Any]:
+def _add_otel_context(_logger: Any, _method: str, event_dict: dict[str, Any]) -> dict[str, Any]:
     """Inject OTel trace_id and span_id into every log record."""
     span = trace.get_current_span()
     ctx = span.get_span_context()
@@ -57,7 +53,7 @@ def configure_logging(
 
     Safe to call multiple times; only the first call takes effect.
     """
-    global _CONFIGURED  # noqa: PLW0603
+    global _CONFIGURED
     if _CONFIGURED:
         return
     _CONFIGURED = True
@@ -67,8 +63,8 @@ def configure_logging(
         structlog.stdlib.add_log_level,
         structlog.stdlib.add_logger_name,
         structlog.processors.TimeStamper(fmt="iso"),
-        _add_correlation_id,
-        _add_otel_context,
+        _add_correlation_id,  # type: ignore[list-item]
+        _add_otel_context,  # type: ignore[list-item]
         structlog.processors.StackInfoRenderer(),
         structlog.processors.format_exc_info,
     ]
@@ -110,4 +106,4 @@ def configure_logging(
 
 def get_logger(name: str) -> structlog.stdlib.BoundLogger:
     """Return a bound structlog logger for *name*."""
-    return structlog.get_logger(name)  # type: ignore[return-value]
+    return structlog.get_logger(name)  # type: ignore[no-any-return]

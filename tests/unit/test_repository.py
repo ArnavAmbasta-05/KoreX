@@ -2,12 +2,11 @@
 
 from __future__ import annotations
 
-import datetime as dt
 import pytest
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from packages.domain.models import AuditRecord, Venue
-from packages.domain.repository import DomainRepository, EntityNotFoundError, StaleRevisionError
+from packages.domain.repository import DomainRepository, StaleRevisionError
 
 
 @pytest.mark.asyncio

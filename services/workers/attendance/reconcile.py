@@ -8,7 +8,7 @@ Audits all manual adjustments or late corrections made by authorized operators.
 from __future__ import annotations
 
 import uuid
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Any
 
 from packages.contracts.attendance import ReconciliationReport
@@ -53,6 +53,6 @@ class AttendanceReconciler:
             "session_id": session_id,
             "operator_id": operator_id,
             "reason": reason,
-            "timestamp": datetime.now(timezone.utc).isoformat(),
+            "timestamp": datetime.now(UTC).isoformat(),
             "action": "MANUAL_LATE_CHECKIN",
         }

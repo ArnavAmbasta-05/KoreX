@@ -10,6 +10,7 @@ logger = logging.getLogger("korex.isolation")
 
 class MultiEventIsolationError(Exception):
     """Raised when an operation attempts to access data outside authorized tenant/event scope."""
+
     pass
 
 

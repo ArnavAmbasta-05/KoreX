@@ -5,15 +5,12 @@ from fastapi.testclient import TestClient
 
 from packages.contracts.knowledge import (
     DocumentSourceType,
-    KnowledgeItem,
-    PostEventReport,
     RAGQuery,
 )
 from packages.contracts.weather import (
     WeatherAlertLevel,
     WeatherHazardType,
     WeatherSignal,
-    WeatherThresholdConfig,
 )
 from packages.domain.isolation import EventContext, MultiEventIsolationError
 from services.api.main import app
@@ -39,6 +36,7 @@ def api_client() -> TestClient:
 # ---------------------------------------------------------------------------
 # Weather Ingestion & Chained OAT Disruption (AT-02, WX-001..009)
 # ---------------------------------------------------------------------------
+
 
 def test_imd_feed_normalization_and_hazard_thresholds(weather_svc: WeatherService):
     """Verifies IMD feed normalization and severe lightning/rain hazard detection."""
@@ -128,6 +126,7 @@ def test_chained_oat_storm_branch_generation(weather_svc: WeatherService):
 # RAG Grounded Retrieval & Scoped Isolation (RULE-10, TAD §13)
 # ---------------------------------------------------------------------------
 
+
 def test_rag_global_sop_retrieval_with_citations(rag_svc: RAGKnowledgeService):
     """Verifies retrieval of global SOPs with grounded citations and non-authoritative flag."""
     query = RAGQuery(
@@ -180,6 +179,7 @@ def test_rag_multi_event_isolation_and_cross_event_protection(rag_svc: RAGKnowle
 # ---------------------------------------------------------------------------
 # Post-Event Report & Institutional Memory (AT-10, FR-KB-001..003)
 # ---------------------------------------------------------------------------
+
 
 def test_post_event_report_synthesis_and_knowledge_item(rag_svc: RAGKnowledgeService):
     """Validates AT-10: Automated synthesis of Post-Event Report and creation of reusable Knowledge Item."""
@@ -234,6 +234,7 @@ def test_post_event_report_synthesis_and_knowledge_item(rag_svc: RAGKnowledgeSer
 # Multi-Event Isolation Enforcer (BR-018)
 # ---------------------------------------------------------------------------
 
+
 def test_event_context_isolation_enforcer():
     """Verifies that EventContext raises MultiEventIsolationError upon breach attempts."""
     ctx_event_1 = EventContext(tenant_id="kiit_fest_ops", event_id="evt_001")
@@ -263,6 +264,7 @@ def test_event_context_isolation_enforcer():
 # ---------------------------------------------------------------------------
 # Weather & Knowledge HTTP API Endpoints
 # ---------------------------------------------------------------------------
+
 
 def test_weather_and_knowledge_http_apis(api_client: TestClient):
     """Verifies FastAPI endpoints for weather ingestion, branch proposals, and RAG knowledge."""

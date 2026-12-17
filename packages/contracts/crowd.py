@@ -3,9 +3,9 @@
 from __future__ import annotations
 
 import uuid
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from enum import StrEnum
-from typing import Any
+
 from pydantic import BaseModel, Field
 
 
@@ -21,7 +21,7 @@ class CrowdZone(BaseModel):
     building: str
     max_safe_capacity: int
     warning_threshold_ratio: float = 0.80  # 80%
-    surge_threshold_ratio: float = 0.95    # 95%
+    surge_threshold_ratio: float = 0.95  # 95%
     connected_gates: list[str] = Field(default_factory=list)
     current_anonymous_count: int = 0
     occupancy_ratio: float = 0.0
@@ -48,7 +48,7 @@ class CrowdAlert(BaseModel):
     message: str
     affected_sessions: list[str] = Field(default_factory=list)
     recommended_action: str
-    timestamp: str = Field(default_factory=lambda: datetime.now(timezone.utc).isoformat())
+    timestamp: str = Field(default_factory=lambda: datetime.now(UTC).isoformat())
 
 
 class RerouteProposal(BaseModel):
@@ -62,7 +62,7 @@ class RerouteProposal(BaseModel):
     guidance_message: str
     requires_operator_confirm: bool = True
     status: str = "PENDING_OPERATOR_APPROVAL"
-    created_at: str = Field(default_factory=lambda: datetime.now(timezone.utc).isoformat())
+    created_at: str = Field(default_factory=lambda: datetime.now(UTC).isoformat())
 
 
 class CrowdAdvisory(BaseModel):
@@ -71,4 +71,4 @@ class CrowdAdvisory(BaseModel):
     message: str
     target_area: str
     severity: str = "ADVISORY"
-    issued_at: str = Field(default_factory=lambda: datetime.now(timezone.utc).isoformat())
+    issued_at: str = Field(default_factory=lambda: datetime.now(UTC).isoformat())

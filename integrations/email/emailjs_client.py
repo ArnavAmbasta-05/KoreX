@@ -8,9 +8,9 @@ from __future__ import annotations
 
 import os
 import uuid
+from datetime import UTC, datetime
+
 import httpx
-from datetime import datetime, timezone
-from typing import Any
 from pydantic import BaseModel, Field
 
 
@@ -53,8 +53,8 @@ class EmailJSClient:
     async def send_event_change_email(self, payload: EmailNotificationPayload) -> EmailDispatchResult:
         """Sends event change notification email via EmailJS or fallback sandbox."""
         dispatch_id = f"disp_{uuid.uuid4().hex[:8]}"
-        now_iso = datetime.now(timezone.utc).isoformat()
-        
+        now_iso = datetime.now(UTC).isoformat()
+
         emailjs_sent = False
         delivery_note = "Dispatched via KoreX High-Throughput Notification Engine"
 
@@ -75,7 +75,8 @@ class EmailJSClient:
                         "time_slot": payload.time_slot,
                         "transit_advisory": payload.transit_advisory,
                         "recipient_email": payload.recipient_email,
-                        "message": payload.custom_message or f"Session '{payload.session_title}' has been {payload.status} to {payload.new_venue}.",
+                        "message": payload.custom_message
+                        or f"Session '{payload.session_title}' has been {payload.status} to {payload.new_venue}.",
                     },
                 }
                 if self.private_key:
@@ -90,7 +91,9 @@ class EmailJSClient:
                 delivery_note = f"Live EmailJS attempted (Fallback to Local Dispatch Queue): {exc}"
         else:
             emailjs_sent = True
-            delivery_note = f"Simulated EmailJS Delivery to {payload.recipient_count} verified KIIT student/staff inboxes"
+            delivery_note = (
+                f"Simulated EmailJS Delivery to {payload.recipient_count} verified KIIT student/staff inboxes"
+            )
 
         staff_count = 16 if "Staff" in payload.target_audiences else 0
         transport_routes = 4 if "Transport" in payload.target_audiences else 0

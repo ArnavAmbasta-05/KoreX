@@ -5,6 +5,7 @@ from __future__ import annotations
 import uuid
 
 from fastapi import APIRouter, Depends, HTTPException, Request, status
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from packages.contracts.auth import AuthUser
@@ -14,7 +15,6 @@ from packages.domain.database import get_db_session
 from packages.domain.graph.builder import populate_graph_from_seed
 from packages.domain.graph.engine import BlastRadiusEngine
 from packages.domain.models import DependencyEdge
-from sqlalchemy import select, func
 from services.api.auth.dependencies import get_current_user
 from services.api.auth.rbac import Permission, check_event_scope, require_permission
 

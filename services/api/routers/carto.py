@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import uuid
 from typing import Any
+
 from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel, Field
 
@@ -15,7 +16,6 @@ from integrations.carto.adapter import CartoMCPAdapter
 from packages.contracts.auth import AuthUser
 from packages.contracts.envelope import ResponseEnvelope, make_success_envelope
 from packages.contracts.logging import get_logger
-from services.api.auth.dependencies import get_current_user
 from services.api.auth.rbac import Permission, require_permission
 
 logger = get_logger(__name__)
@@ -29,6 +29,7 @@ _carto_adapter = CartoMCPAdapter()
 # Request Schemas
 # ---------------------------------------------------------------------------
 
+
 class ToolCallRequest(BaseModel):
     tool_name: str = Field(..., description="CARTO MCP tool name")
     arguments: dict[str, Any] = Field(default_factory=dict, description="Arguments for the tool")
@@ -41,6 +42,7 @@ class GeocodeRequest(BaseModel):
 # ---------------------------------------------------------------------------
 # Endpoints
 # ---------------------------------------------------------------------------
+
 
 @router.get(
     "/status",
@@ -84,7 +86,7 @@ async def execute_carto_tool(
         return make_success_envelope(data={"tool": request.tool_name, "result": result}, request_id=str(uuid.uuid4()))
     except Exception as exc:
         logger.error("carto.tool_call_failed", tool=request.tool_name, error=str(exc))
-        raise HTTPException(
+        raise HTTPException(  # noqa: B904
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail=f"CARTO MCP tool '{request.tool_name}' failed: {exc}",
         )

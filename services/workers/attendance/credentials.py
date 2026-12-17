@@ -15,18 +15,20 @@ import hmac
 import json
 import os
 import time
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from packages.contracts.attendance import AttendanceCredential, CredentialType
 
 
 class InvalidCredentialTokenError(Exception):
     """Raised when token signature is invalid, forged, or malformed."""
+
     pass
 
 
 class ExpiredCredentialTokenError(Exception):
     """Raised when credential token has expired."""
+
     pass
 
 
@@ -46,7 +48,7 @@ class AttendanceCredentialService:
     ) -> AttendanceCredential:
         """Issue a short-lived signed credential."""
         expires_at_epoch = int(time.time()) + (lifetime_hours * 3600)
-        expires_at_iso = datetime.fromtimestamp(expires_at_epoch, timezone.utc).isoformat()
+        expires_at_iso = datetime.fromtimestamp(expires_at_epoch, UTC).isoformat()
 
         payload = {
             "pid": participant_id,
@@ -69,7 +71,7 @@ class AttendanceCredentialService:
             credential_type=credential_type,
         )
 
-    def verify_token(self, token: str) -> dict:
+    def verify_token(self, token: str) -> dict:  # type: ignore[type-arg]
         """Verify token cryptographic authenticity and expiration."""
         try:
             raw_payload_b64, signature = token.split(".")
@@ -88,4 +90,4 @@ class AttendanceCredentialService:
         if payload.get("exp", 0) < int(time.time()):
             raise ExpiredCredentialTokenError("Credential token has expired")
 
-        return payload
+        return payload  # type: ignore[no-any-return]

@@ -10,6 +10,4 @@ from __future__ import annotations
 from contextvars import ContextVar
 
 # Thread-/async-safe correlation ID propagated through the request lifecycle.
-correlation_id_var: ContextVar[str | None] = ContextVar(
-    "correlation_id", default=None
-)
+correlation_id_var: ContextVar[str | None] = ContextVar("correlation_id", default=None)

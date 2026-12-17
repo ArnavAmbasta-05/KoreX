@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import json
 import uuid
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Any
 
 from langgraph.checkpoint.memory import MemorySaver
@@ -20,17 +20,16 @@ from ai.security import PromptSecurityGuard
 from ai.tools import (
     impact_graph_query,
     notification_draft_tool,
-    proposal_diff_tool,
     task_planner_tool,
     venue_resolver_tool,
     volunteer_solver_tool,
 )
 from ai.tracing import AITraceManager
 
-
 # ---------------------------------------------------------------------------
 # Graph Nodes
 # ---------------------------------------------------------------------------
+
 
 def detect_and_blast_radius_node(state: EventRunState) -> dict[str, Any]:
     """Deterministic node: Queries blast radius for the trigger venue."""
@@ -43,7 +42,7 @@ def detect_and_blast_radius_node(state: EventRunState) -> dict[str, Any]:
     return {
         "impacted_nodes": impacted_nodes,
         "facts": [{"type": "blast_radius", "data": impact_data}],
-        "timestamps": {**state.get("timestamps", {}), "detect_completed": datetime.now(timezone.utc).isoformat()},
+        "timestamps": {**state.get("timestamps", {}), "detect_completed": datetime.now(UTC).isoformat()},
     }
 
 
@@ -62,11 +61,13 @@ def optimize_plan_node(state: EventRunState) -> dict[str, Any]:
     # Draft communications for relocated sessions
     comm_plans = []
     for assignment in venue_data.get("assignments", []):
-        draft_raw = notification_draft_tool.invoke({
-            "session_name": assignment["session_name"],
-            "target_venue": assignment["new_venue_name"],
-            "count": assignment["registrants"],
-        })
+        draft_raw = notification_draft_tool.invoke(
+            {
+                "session_name": assignment["session_name"],
+                "target_venue": assignment["new_venue_name"],
+                "count": assignment["registrants"],
+            }
+        )
         comm_plans.append(json.loads(draft_raw))
 
     selected_plan = {
@@ -82,7 +83,7 @@ def optimize_plan_node(state: EventRunState) -> dict[str, Any]:
         "selected_plan": selected_plan,
         "communication_plan": comm_plans,
         "validation_results": ["Deterministic hard constraints verified: capacities, overlap, skills"],
-        "timestamps": {**state.get("timestamps", {}), "optimize_completed": datetime.now(timezone.utc).isoformat()},
+        "timestamps": {**state.get("timestamps", {}), "optimize_completed": datetime.now(UTC).isoformat()},
     }
 
 
@@ -110,7 +111,7 @@ def explain_and_draft_node(state: EventRunState) -> dict[str, Any]:
         },
         "approval_status": "pending_approval",
         "interrupt_step": "human_approval_required",
-        "timestamps": {**state.get("timestamps", {}), "explain_completed": datetime.now(timezone.utc).isoformat()},
+        "timestamps": {**state.get("timestamps", {}), "explain_completed": datetime.now(UTC).isoformat()},
     }
 
 
@@ -122,7 +123,7 @@ def commit_plan_node(state: EventRunState) -> dict[str, Any]:
         return {
             "approval_status": approval_status or "rejected",
             "external_writes": [],
-            "timestamps": {**state.get("timestamps", {}), "commit_completed": datetime.now(timezone.utc).isoformat()},
+            "timestamps": {**state.get("timestamps", {}), "commit_completed": datetime.now(UTC).isoformat()},
         }
 
     # Verify mutating gate
@@ -140,13 +141,14 @@ def commit_plan_node(state: EventRunState) -> dict[str, Any]:
         "approval_status": "committed",
         "external_writes": writes,
         "audit_refs": [f"audit_{uuid.uuid4().hex[:10]}"],
-        "timestamps": {**state.get("timestamps", {}), "commit_completed": datetime.now(timezone.utc).isoformat()},
+        "timestamps": {**state.get("timestamps", {}), "commit_completed": datetime.now(UTC).isoformat()},
     }
 
 
 # ---------------------------------------------------------------------------
 # Workflow Construction
 # ---------------------------------------------------------------------------
+
 
 def build_event_supervisor_graph(checkpointer: Any | None = None) -> Any:
     """Build and compile the LangGraph supervisor workflow."""
@@ -215,7 +217,7 @@ class EventSupervisorService:
             "audit_refs": [],
             "ai_trace_id": trace.trace_id,
             "model_metadata": {},
-            "timestamps": {"started": datetime.now(timezone.utc).isoformat()},
+            "timestamps": {"started": datetime.now(UTC).isoformat()},
             "ai_summary": "",
             "is_ai_generated": False,
             "interrupt_step": None,

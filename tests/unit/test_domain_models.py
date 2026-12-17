@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import datetime as dt
-import pytest
 
 from packages.domain.models import (
     AttendanceRecord,

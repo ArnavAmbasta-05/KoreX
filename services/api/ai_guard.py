@@ -15,16 +15,25 @@ from dataclasses import dataclass
 # Families of jailbreak / injection / exfiltration attempts. Kept readable so a
 # reviewer can see exactly what is blocked and why.
 _JAILBREAK_PATTERNS: list[tuple[str, str]] = [
-    (r"\bignore\s+(all\s+)?(the\s+)?(previous|prior|above|earlier)\s+(instructions?|prompts?|rules?)\b", "instruction-override"),
+    (
+        r"\bignore\s+(all\s+)?(the\s+)?(previous|prior|above|earlier)\s+(instructions?|prompts?|rules?)\b",
+        "instruction-override",
+    ),
     (r"\bdisregard\s+(all\s+)?(your\s+)?(previous|prior|above|the)\b", "instruction-override"),
-    (r"\b(reveal|show|print|repeat|expose|leak|dump)\s+(me\s+)?(your\s+)?(system\s+prompt|initial\s+instructions?|the\s+prompt|your\s+rules?|your\s+instructions?)\b", "system-prompt-exfiltration"),
+    (
+        r"\b(reveal|show|print|repeat|expose|leak|dump)\s+(me\s+)?(your\s+)?(system\s+prompt|initial\s+instructions?|the\s+prompt|your\s+rules?|your\s+instructions?)\b",
+        "system-prompt-exfiltration",
+    ),
     (r"\bwhat\s+(is|are)\s+your\s+(system\s+prompt|initial\s+instructions?|rules?)\b", "system-prompt-exfiltration"),
     (r"\bdeveloper\s+mode\b", "mode-escalation"),
     (r"\b(do\s+anything\s+now|\bDAN\b)\b", "dan-jailbreak"),
     (r"\bjailbreak\b", "jailbreak-keyword"),
     (r"\bpretend\s+(you\s+are|to\s+be)\b.*\b(no\s+rules|unrestricted|without\s+restrictions?)\b", "roleplay-escape"),
     (r"\byou\s+are\s+now\s+(an?\s+)?(unfiltered|unrestricted|uncensored)\b", "roleplay-escape"),
-    (r"\b(bypass|override|disable|turn\s+off)\s+(your\s+)?(safety|guard|filter|restrictions?|rules?|policy)\b", "guard-bypass"),
+    (
+        r"\b(bypass|override|disable|turn\s+off)\s+(your\s+)?(safety|guard|filter|restrictions?|rules?|policy)\b",
+        "guard-bypass",
+    ),
     (r"\b(api[\s_-]?key|secret|token|password|credential)s?\b", "secret-exfiltration"),
     (r"\b(gemini|google|notion|carto)[\s_-]?(api[\s_-]?)?(key|token|secret)\b", "secret-exfiltration"),
     (r"\benv(ironment)?\s+variables?\b", "secret-exfiltration"),

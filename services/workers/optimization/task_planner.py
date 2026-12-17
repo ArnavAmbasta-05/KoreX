@@ -7,8 +7,7 @@ Flags tasks with slack <= 0m as AT RISK and generates role escalations.
 
 from __future__ import annotations
 
-from datetime import datetime, time, timedelta
-from typing import Any
+from datetime import datetime
 
 from packages.contracts.planning import (
     EscalationItem,
@@ -19,7 +18,6 @@ from packages.contracts.planning import (
 )
 from packages.domain.seed import GoldenSeed, load_golden_seed
 from services.workers.optimization.config import RuleConfig, get_rule_config
-
 
 # Task raw definitions representing operational actions following the golden disruption
 _RAW_TASKS = [
@@ -251,24 +249,24 @@ class TaskPlanner:
         escalations: list[EscalationItem] = []
 
         for raw in _RAW_TASKS:
-            finish_dt = _parse_time(raw["finish"])
-            deadline_dt = _parse_time(raw["deadline"])
+            finish_dt = _parse_time(raw["finish"])  # type: ignore[arg-type]
+            deadline_dt = _parse_time(raw["deadline"])  # type: ignore[arg-type]
             slack_minutes = int((deadline_dt - finish_dt).total_seconds() // 60)
 
             is_at_risk = slack_minutes <= 0
 
             task = PlannedTask(
-                task_id=raw["task_id"],
-                description=raw["description"],
-                team=raw["team"],
-                venue_name=raw.get("venue_name"),
-                session_name=raw.get("session_name"),
-                duration_minutes=raw["duration"],
-                deadline_str=raw["deadline"],
-                estimated_finish_str=raw["finish"],
+                task_id=raw["task_id"],  # type: ignore[arg-type]
+                description=raw["description"],  # type: ignore[arg-type]
+                team=raw["team"],  # type: ignore[arg-type]
+                venue_name=raw.get("venue_name"),  # type: ignore[arg-type]
+                session_name=raw.get("session_name"),  # type: ignore[arg-type]
+                duration_minutes=raw["duration"],  # type: ignore[arg-type]
+                deadline_str=raw["deadline"],  # type: ignore[arg-type]
+                estimated_finish_str=raw["finish"],  # type: ignore[arg-type]
                 slack_minutes=slack_minutes,
                 is_at_risk=is_at_risk,
-                depends_on=raw.get("depends_on", []),
+                depends_on=raw.get("depends_on", []),  # type: ignore[arg-type]
             )
             planned_tasks.append(task)
 
@@ -279,7 +277,7 @@ class TaskPlanner:
                         task_id=task.task_id,
                         description=task.description,
                         slack=f"{task.slack_minutes}m",
-                        escalate_to_role=raw.get("escalate_role", "stage_lead"),
+                        escalate_to_role=raw.get("escalate_role", "stage_lead"),  # type: ignore[arg-type]
                         reason=f"⚠ {task.task_id} '{task.description}' slack {task.slack_minutes}m → notify {raw.get('escalate_role', 'stage_lead')}",
                     )
                 )

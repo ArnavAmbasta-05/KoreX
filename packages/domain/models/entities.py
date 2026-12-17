@@ -13,20 +13,19 @@ from datetime import date, datetime, time
 from typing import Any
 
 from sqlalchemy import (
+    JSON,
     Boolean,
     Date,
     DateTime,
-    Enum,
     Float,
     ForeignKey,
     Index,
     Integer,
-    JSON,
     String,
     Text,
     Time,
 )
-from sqlalchemy.orm import Mapped, mapped_column, relationship
+from sqlalchemy.orm import Mapped, mapped_column
 
 from packages.domain.models.base import (
     Base,
@@ -36,10 +35,10 @@ from packages.domain.models.base import (
     utc_now,
 )
 
-
 # ---------------------------------------------------------------------------
 # 1. Event
 # ---------------------------------------------------------------------------
+
 
 class Event(Base, TimestampMixin, RevisionMixin):
     __tablename__ = "events"
@@ -57,6 +56,7 @@ class Event(Base, TimestampMixin, RevisionMixin):
 # 2. Venue
 # ---------------------------------------------------------------------------
 
+
 class Venue(Base, TimestampMixin, RevisionMixin, TenantScopedMixin):
     __tablename__ = "venues"
 
@@ -68,14 +68,13 @@ class Venue(Base, TimestampMixin, RevisionMixin, TenantScopedMixin):
     is_available: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
     metadata_json: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict, nullable=False)
 
-    __table_args__ = (
-        Index("ix_venues_event_id_building", "event_id", "building"),
-    )
+    __table_args__ = (Index("ix_venues_event_id_building", "event_id", "building"),)
 
 
 # ---------------------------------------------------------------------------
 # 3. Session
 # ---------------------------------------------------------------------------
+
 
 class Session(Base, TimestampMixin, RevisionMixin, TenantScopedMixin):
     __tablename__ = "sessions"
@@ -91,14 +90,13 @@ class Session(Base, TimestampMixin, RevisionMixin, TenantScopedMixin):
     status: Mapped[str] = mapped_column(String(32), default="scheduled", nullable=False)
     metadata_json: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict, nullable=False)
 
-    __table_args__ = (
-        Index("ix_sessions_event_id_date", "event_id", "session_date"),
-    )
+    __table_args__ = (Index("ix_sessions_event_id_date", "event_id", "session_date"),)
 
 
 # ---------------------------------------------------------------------------
 # 4. Participant (Attendees, Volunteers, Speakers, VIPs)
 # ---------------------------------------------------------------------------
+
 
 class Participant(Base, TimestampMixin, RevisionMixin, TenantScopedMixin):
     __tablename__ = "participants"
@@ -114,14 +112,13 @@ class Participant(Base, TimestampMixin, RevisionMixin, TenantScopedMixin):
     volunteer_status: Mapped[str | None] = mapped_column(String(32), nullable=True)
     metadata_json: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict, nullable=False)
 
-    __table_args__ = (
-        Index("ix_participants_event_role", "event_id", "role"),
-    )
+    __table_args__ = (Index("ix_participants_event_role", "event_id", "role"),)
 
 
 # ---------------------------------------------------------------------------
 # 5. Resource (Equipment, Signs, Staging)
 # ---------------------------------------------------------------------------
+
 
 class Resource(Base, TimestampMixin, RevisionMixin, TenantScopedMixin):
     __tablename__ = "resources"
@@ -140,6 +137,7 @@ class Resource(Base, TimestampMixin, RevisionMixin, TenantScopedMixin):
 # 6. Vehicle
 # ---------------------------------------------------------------------------
 
+
 class Vehicle(Base, TimestampMixin, RevisionMixin, TenantScopedMixin):
     __tablename__ = "vehicles"
 
@@ -155,6 +153,7 @@ class Vehicle(Base, TimestampMixin, RevisionMixin, TenantScopedMixin):
 # 7. Route
 # ---------------------------------------------------------------------------
 
+
 class Route(Base, TimestampMixin, RevisionMixin, TenantScopedMixin):
     __tablename__ = "routes"
 
@@ -169,6 +168,7 @@ class Route(Base, TimestampMixin, RevisionMixin, TenantScopedMixin):
 # ---------------------------------------------------------------------------
 # 8. Task
 # ---------------------------------------------------------------------------
+
 
 class Task(Base, TimestampMixin, RevisionMixin, TenantScopedMixin):
     __tablename__ = "tasks"
@@ -188,6 +188,7 @@ class Task(Base, TimestampMixin, RevisionMixin, TenantScopedMixin):
 # 9. Notification / Public Communication
 # ---------------------------------------------------------------------------
 
+
 class Notification(Base, TimestampMixin, RevisionMixin, TenantScopedMixin):
     __tablename__ = "notifications"
 
@@ -204,24 +205,26 @@ class Notification(Base, TimestampMixin, RevisionMixin, TenantScopedMixin):
 # 10. AttendanceRecord (RULE-07: never mutates registration rows)
 # ---------------------------------------------------------------------------
 
+
 class AttendanceRecord(Base, TenantScopedMixin):
     __tablename__ = "attendance_records"
 
     attendance_id: Mapped[str] = mapped_column(String(64), primary_key=True)
     session_id: Mapped[str] = mapped_column(String(64), ForeignKey("sessions.session_id"), nullable=False, index=True)
-    participant_id: Mapped[str] = mapped_column(String(64), ForeignKey("participants.participant_id"), nullable=False, index=True)
+    participant_id: Mapped[str] = mapped_column(
+        String(64), ForeignKey("participants.participant_id"), nullable=False, index=True
+    )
     scanned_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now, nullable=False)
     scanner_user_id: Mapped[str] = mapped_column(String(64), nullable=False)
     metadata_json: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict, nullable=False)
 
-    __table_args__ = (
-        Index("ix_attendance_event_session", "event_id", "session_id"),
-    )
+    __table_args__ = (Index("ix_attendance_event_session", "event_id", "session_id"),)
 
 
 # ---------------------------------------------------------------------------
 # 11. WeatherSignal
 # ---------------------------------------------------------------------------
+
 
 class WeatherSignal(Base, TenantScopedMixin):
     __tablename__ = "weather_signals"
@@ -240,6 +243,7 @@ class WeatherSignal(Base, TenantScopedMixin):
 # 12. ChangeProposal
 # ---------------------------------------------------------------------------
 
+
 class ChangeProposal(Base, TimestampMixin, RevisionMixin, TenantScopedMixin):
     __tablename__ = "change_proposals"
 
@@ -257,6 +261,7 @@ class ChangeProposal(Base, TimestampMixin, RevisionMixin, TenantScopedMixin):
 # 13. DependencyEdge (TAD §9 graph engine)
 # ---------------------------------------------------------------------------
 
+
 class DependencyEdge(Base, TenantScopedMixin):
     __tablename__ = "dependency_edges"
 
@@ -268,14 +273,13 @@ class DependencyEdge(Base, TenantScopedMixin):
     weight: Mapped[float] = mapped_column(Float, default=1.0, nullable=False)
     metadata_json: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict, nullable=False)
 
-    __table_args__ = (
-        Index("ix_edges_source_target_type", "event_id", "source_id", "target_id", "edge_type"),
-    )
+    __table_args__ = (Index("ix_edges_source_target_type", "event_id", "source_id", "target_id", "edge_type"),)
 
 
 # ---------------------------------------------------------------------------
 # 14. Incident & Escalation
 # ---------------------------------------------------------------------------
+
 
 class Incident(Base, TimestampMixin, TenantScopedMixin):
     __tablename__ = "incidents"
@@ -306,6 +310,7 @@ class Escalation(Base, TimestampMixin, TenantScopedMixin):
 # 15. KnowledgeItem
 # ---------------------------------------------------------------------------
 
+
 class KnowledgeItem(Base):
     __tablename__ = "knowledge_items"
 
@@ -322,8 +327,10 @@ class KnowledgeItem(Base):
 # 16. AuditRecord (Append-Only System of Record — BR-015, TAD §18)
 # ---------------------------------------------------------------------------
 
+
 class AuditRecord(Base, TenantScopedMixin):
     """Append-only audit log table. No UPDATE or DELETE path is ever exposed."""
+
     __tablename__ = "audit_records"
 
     audit_id: Mapped[str] = mapped_column(String(64), primary_key=True)
@@ -337,6 +344,4 @@ class AuditRecord(Base, TenantScopedMixin):
     correlation_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now, nullable=False, index=True)
 
-    __table_args__ = (
-        Index("ix_audit_event_entity", "event_id", "entity_type", "entity_id"),
-    )
+    __table_args__ = (Index("ix_audit_event_entity", "event_id", "entity_type", "entity_id"),)

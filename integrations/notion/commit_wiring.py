@@ -13,7 +13,6 @@ Total = 32 atomic writes executed idempotently through rate limiter in ~11s.
 from __future__ import annotations
 
 import uuid
-from typing import Any
 
 from integrations.notion.adapter import NotionAdapter
 from integrations.notion.conflict import NotionConflictDetector, StaleNotionProposalConflictError
@@ -162,7 +161,7 @@ class NotionCommitPlanBuilder:
                 target_database="db_impact_reports",
                 properties=self.mapper.build_impact_report_properties(
                     report_id=f"rep_{proposal_id}",
-                    title=f"Disruption Impact Report — Main Auditorium Outage",
+                    title="Disruption Impact Report — Main Auditorium Outage",
                     hard_hits_count=12,
                     soft_edges_count=7,
                     total_attendees_impacted=1150,

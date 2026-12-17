@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import os
 import uuid
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 from jose import JWTError, jwt
 
@@ -17,7 +17,7 @@ from packages.contracts.auth import AuthUser
 # ---------------------------------------------------------------------------
 # Configuration defaults
 # ---------------------------------------------------------------------------
-_DEFAULT_SECRET = "INSECURE-DEV-SECRET-CHANGE-ME"  # noqa: S105 — dev only
+_DEFAULT_SECRET = "INSECURE-DEV-SECRET-CHANGE-ME"
 _DEFAULT_ALGORITHM = "HS256"
 _DEFAULT_EXPIRY_MINUTES = 60
 
@@ -38,6 +38,7 @@ def _get_expiry_minutes() -> int:
 # ---------------------------------------------------------------------------
 # Dev login provider
 # ---------------------------------------------------------------------------
+
 
 class DevLoginProvider:
     """JWT-based auth provider for local development.
@@ -79,7 +80,7 @@ class DevLoginProvider:
         """
         self._assert_dev_mode()
 
-        now = datetime.now(timezone.utc)
+        now = datetime.now(UTC)
         exp_mins = expiry_minutes if expiry_minutes is not None else _get_expiry_minutes()
 
         payload = {
@@ -92,7 +93,7 @@ class DevLoginProvider:
             "exp": now + timedelta(minutes=exp_mins),
             "iss": "korex-dev",
         }
-        return jwt.encode(payload, _get_secret(), algorithm=_get_algorithm())
+        return jwt.encode(payload, _get_secret(), algorithm=_get_algorithm())  # type: ignore[no-any-return]
 
     async def verify_token(self, token: str) -> AuthUser:
         """Decode and verify a dev JWT, returning an AuthUser."""
@@ -146,6 +147,7 @@ class DevLoginProvider:
 # OIDC provider stub
 # ---------------------------------------------------------------------------
 
+
 class OIDCProviderStub:
     """Placeholder OIDC/SSO provider.
 
@@ -154,11 +156,7 @@ class OIDCProviderStub:
     """
 
     async def verify_token(self, token: str) -> AuthUser:
-        raise NotImplementedError(
-            "Configure OIDC_ISSUER_URL for production SSO"
-        )
+        raise NotImplementedError("Configure OIDC_ISSUER_URL for production SSO")
 
     async def get_login_url(self, redirect_uri: str) -> str:
-        raise NotImplementedError(
-            "Configure OIDC_ISSUER_URL for production SSO"
-        )
+        raise NotImplementedError("Configure OIDC_ISSUER_URL for production SSO")

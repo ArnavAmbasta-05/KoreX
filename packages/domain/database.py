@@ -31,7 +31,7 @@ _session_factory: async_sessionmaker[AsyncSession] | None = None
 
 def get_engine() -> AsyncEngine:
     """Return singleton AsyncEngine."""
-    global _engine  # noqa: PLW0603
+    global _engine
     if _engine is None:
         db_url = get_database_url()
         kwargs: dict[str, object] = {"echo": False, "future": True}
@@ -43,7 +43,7 @@ def get_engine() -> AsyncEngine:
 
 def get_session_factory() -> async_sessionmaker[AsyncSession]:
     """Return singleton async session factory."""
-    global _session_factory  # noqa: PLW0603
+    global _session_factory
     if _session_factory is None:
         engine = get_engine()
         _session_factory = async_sessionmaker(

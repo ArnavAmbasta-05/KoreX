@@ -4,7 +4,8 @@ from __future__ import annotations
 
 import uuid
 from typing import Any
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+
+from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel, Field
 
 from packages.contracts.auth import AuthUser
@@ -29,6 +30,7 @@ _notification_service = NotificationService()
 # Request Schemas
 # ---------------------------------------------------------------------------
 
+
 class DispatchNotificationRequest(BaseModel):
     draft_id: str = Field(..., description="Grounded draft ID to dispatch")
     channel: ChannelType = Field(default=ChannelType.PUSH, description="Delivery channel")
@@ -42,6 +44,7 @@ class ApproveDraftRequest(BaseModel):
 # ---------------------------------------------------------------------------
 # Endpoints
 # ---------------------------------------------------------------------------
+
 
 @router.get(
     "/cohorts",
@@ -143,9 +146,10 @@ async def get_delivery_metrics(
     return make_success_envelope(data=metrics, request_id=str(uuid.uuid4()))
 
 
-from integrations.email.emailjs_client import EmailJSClient, EmailNotificationPayload, EmailDispatchResult
+from integrations.email.emailjs_client import EmailDispatchResult, EmailJSClient, EmailNotificationPayload
 
 _email_client = EmailJSClient()
+
 
 @router.post(
     "/email-broadcast",
@@ -159,4 +163,3 @@ async def send_email_broadcast(
     """Dispatches targeted emails and mobile broadcasts to affected event cohorts."""
     result = await _email_client.send_event_change_email(payload)
     return make_success_envelope(data=result, request_id=str(uuid.uuid4()))
-

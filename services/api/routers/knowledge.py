@@ -3,7 +3,8 @@
 from __future__ import annotations
 
 from typing import Any
-from fastapi import APIRouter, HTTPException, Query
+
+from fastapi import APIRouter
 from pydantic import BaseModel, Field
 
 from packages.contracts.knowledge import (
