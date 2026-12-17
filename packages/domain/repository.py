@@ -70,7 +70,7 @@ class DomainRepository(Generic[T]):
         query = select(self.model_class).where(pk_column == entity_id)
 
         if event_id is not None and hasattr(self.model_class, "event_id"):
-            query = query.where(self.model_class.event_id == event_id)
+            query = query.where(getattr(self.model_class, "event_id") == event_id)  # noqa: B009
 
         result = await self.session.execute(query)
         return result.scalars().first()
@@ -88,8 +88,8 @@ class DomainRepository(Generic[T]):
         count_query = select(func.count()).select_from(self.model_class)
 
         if event_id is not None and hasattr(self.model_class, "event_id"):
-            query = query.where(self.model_class.event_id == event_id)
-            count_query = count_query.where(self.model_class.event_id == event_id)
+            query = query.where(getattr(self.model_class, "event_id") == event_id)  # noqa: B009
+            count_query = count_query.where(getattr(self.model_class, "event_id") == event_id)  # noqa: B009
 
         if filters:
             for key, val in filters.items():
