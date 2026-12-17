@@ -15,4 +15,8 @@ RUN pip install --no-cache-dir -e ".[dev]" 2>/dev/null || pip install --no-cache
 # Copy full project (overridden by volume mount in dev)
 COPY . .
 
+# Run as a non-root user (uid 1000 matches most dev hosts for volume mounts)
+RUN useradd --create-home --uid 1000 app && chown -R app:app /app
+USER app
+
 CMD ["celery", "-A", "services.workers.app", "worker", "--loglevel=info", "--concurrency=2"]
