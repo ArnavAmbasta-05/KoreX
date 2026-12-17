@@ -1,87 +1,53 @@
-import React, { useRef, useState, useEffect } from "react";
-import {
-  motion,
-  useInView,
-  useMotionValue,
-  useSpring,
-  useReducedMotion,
-  type Variants,
-} from "framer-motion";
+import React from "react";
+import type { Variants } from "framer-motion";
 import clsx from "clsx";
 
 /* ----------------------------------------------------------------------------
- * Motion presets
+ * Motion
+ *
+ * The console keeps motion for moments that answer an action (opening a
+ * menu, switching a tab, confirming a write). Content does not animate in on
+ * scroll, so these wrappers render their children as-is. They keep their
+ * names so existing views need no structural changes.
  * ------------------------------------------------------------------------- */
-export const easeOutExpo = [0.16, 1, 0.3, 1] as const;
+export const easeOutExpo = [0.2, 0.8, 0.2, 1] as const;
 
 export const fadeUp: Variants = {
-  hidden: { opacity: 0, y: 24 },
-  show: { opacity: 1, y: 0, transition: { duration: 0.6, ease: easeOutExpo } },
+  hidden: { opacity: 1 },
+  show: { opacity: 1 },
 };
 
 export const stagger: Variants = {
   hidden: {},
-  show: { transition: { staggerChildren: 0.07, delayChildren: 0.04 } },
+  show: {},
 };
 
-/* ----------------------------------------------------------------------------
- * Reveal — scroll-triggered entrance. Wrap any block.
- * ------------------------------------------------------------------------- */
-export const Reveal: React.FC<{
+type WrapperProps = {
   children: React.ReactNode;
   className?: string;
   delay?: number;
   y?: number;
   as?: "div" | "section" | "li";
-}> = ({ children, className, delay = 0, y = 26, as = "div" }) => {
-  const ref = useRef<HTMLElement>(null);
-  const inView = useInView(ref, { once: true, margin: "-12% 0px -8% 0px" });
-  const reduce = useReducedMotion();
-  const MotionTag = motion[as] as typeof motion.div;
-  return (
-    <MotionTag
-      ref={ref as any}
-      className={className}
-      initial={reduce ? false : { opacity: 0, y }}
-      animate={inView ? { opacity: 1, y: 0 } : undefined}
-      transition={{ duration: 0.6, ease: easeOutExpo, delay }}
-    >
-      {children}
-    </MotionTag>
-  );
 };
 
-/* Container that staggers its direct Reveal/motion children. */
-export const RevealGroup: React.FC<{
-  children: React.ReactNode;
-  className?: string;
-}> = ({ children, className }) => {
-  const ref = useRef<HTMLDivElement>(null);
-  const inView = useInView(ref, { once: true, margin: "-10% 0px" });
-  return (
-    <motion.div
-      ref={ref}
-      className={className}
-      variants={stagger}
-      initial="hidden"
-      animate={inView ? "show" : "hidden"}
-    >
-      {children}
-    </motion.div>
-  );
+export const Reveal: React.FC<WrapperProps> = ({ children, className, as = "div" }) => {
+  const Tag = as;
+  return <Tag className={className}>{children}</Tag>;
 };
+
+export const RevealGroup: React.FC<{ children: React.ReactNode; className?: string }> = ({
+  children,
+  className,
+}) => <div className={className}>{children}</div>;
 
 export const Item: React.FC<{ children: React.ReactNode; className?: string }> = ({
   children,
   className,
-}) => (
-  <motion.div variants={fadeUp} className={className}>
-    {children}
-  </motion.div>
-);
+}) => <div className={className}>{children}</div>;
 
 /* ----------------------------------------------------------------------------
- * AnimatedNumber — count-up when scrolled into view.
+ * AnimatedNumber: kept for API compatibility. Figures render at their real
+ * value immediately; an operator should never read a count-up in progress.
  * ------------------------------------------------------------------------- */
 export const AnimatedNumber: React.FC<{
   value: number;
@@ -90,201 +56,122 @@ export const AnimatedNumber: React.FC<{
   className?: string;
   prefix?: string;
   suffix?: string;
-}> = ({ value, decimals = 0, duration = 1.4, className, prefix = "", suffix = "" }) => {
-  const ref = useRef<HTMLSpanElement>(null);
-  const inView = useInView(ref, { once: true, margin: "-20% 0px" });
-  const reduce = useReducedMotion();
-  const [display, setDisplay] = useState(reduce ? value : 0);
+}> = ({ value, decimals = 0, className, prefix = "", suffix = "" }) => (
+  <span className={clsx("tabular-nums", className)}>
+    {prefix}
+    {value.toLocaleString("en-IN", {
+      minimumFractionDigits: decimals,
+      maximumFractionDigits: decimals,
+    })}
+    {suffix}
+  </span>
+);
 
-  useEffect(() => {
-    if (!inView || reduce) {
-      if (reduce) setDisplay(value);
-      return;
-    }
-    let raf = 0;
-    const start = performance.now();
-    const tick = (now: number) => {
-      const t = Math.min((now - start) / (duration * 1000), 1);
-      const eased = 1 - Math.pow(1 - t, 3);
-      setDisplay(value * eased);
-      if (t < 1) raf = requestAnimationFrame(tick);
-    };
-    raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
-  }, [inView, value, duration, reduce]);
-
-  const formatted = display.toLocaleString("en-US", {
-    minimumFractionDigits: decimals,
-    maximumFractionDigits: decimals,
-  });
-
-  return (
-    <span ref={ref} className={className}>
-      {prefix}
-      {formatted}
-      {suffix}
-    </span>
-  );
-};
-
-/* ----------------------------------------------------------------------------
- * Tilt — 3D pointer-reactive hover surface with a glare highlight.
- * ------------------------------------------------------------------------- */
+/* Tilt: formerly a 3D hover surface. Now a plain wrapper. */
 export const Tilt: React.FC<{
   children: React.ReactNode;
   className?: string;
   max?: number;
   glare?: boolean;
-}> = ({ children, className, max = 8, glare = true }) => {
-  const ref = useRef<HTMLDivElement>(null);
-  const reduce = useReducedMotion();
-  const rx = useSpring(0, { stiffness: 220, damping: 18 });
-  const ry = useSpring(0, { stiffness: 220, damping: 18 });
-
-  const onMove = (e: React.MouseEvent) => {
-    if (reduce || !ref.current) return;
-    const rect = ref.current.getBoundingClientRect();
-    const px = (e.clientX - rect.left) / rect.width;
-    const py = (e.clientY - rect.top) / rect.height;
-    ry.set((px - 0.5) * max * 2);
-    rx.set((0.5 - py) * max * 2);
-    ref.current.style.setProperty("--mx", `${px * 100}%`);
-    ref.current.style.setProperty("--my", `${py * 100}%`);
-  };
-  const onLeave = () => {
-    rx.set(0);
-    ry.set(0);
-  };
-
-  return (
-    <motion.div
-      ref={ref}
-      onMouseMove={onMove}
-      onMouseLeave={onLeave}
-      style={{ rotateX: rx, rotateY: ry, transformPerspective: 900 }}
-      className={clsx("tilt-surface relative", className)}
-    >
-      {children}
-      {glare && <span className="tilt-glare" />}
-    </motion.div>
-  );
-};
+}> = ({ children, className }) => <div className={clsx("relative", className)}>{children}</div>;
 
 /* ----------------------------------------------------------------------------
- * SectionHeader — kicker + title + optional action
+ * SectionHeader: title first, with an optional quiet context line.
  * ------------------------------------------------------------------------- */
 export const SectionHeader: React.FC<{
-  kicker?: string;
+  label?: string;
   title: React.ReactNode;
   subtitle?: React.ReactNode;
   icon?: React.ReactNode;
   right?: React.ReactNode;
   className?: string;
-}> = ({ kicker, title, subtitle, icon, right, className }) => (
+}> = ({ label, title, subtitle, icon, right, className }) => (
   <div className={clsx("flex flex-col md:flex-row md:items-end justify-between gap-4", className)}>
-    <div className="space-y-2">
-      {kicker && (
-        <div className="flex items-center gap-2">
-          {icon && <span className="text-cyan-300/80">{icon}</span>}
-          <span className="kicker" style={{ color: "var(--role-accent)" }}>
-            {kicker}
-          </span>
+    <div className="space-y-1 min-w-0">
+      {label && (
+        <div className="flex items-center gap-1.5 text-xs font-medium text-ink-400">
+          {icon && <span className="text-ink-500">{icon}</span>}
+          <span>{label}</span>
         </div>
       )}
-      <h1 className="font-display text-2xl md:text-[28px] font-bold text-white tracking-tight leading-tight">
-        {title}
-      </h1>
-      {subtitle && <p className="text-sm text-slate-400 max-w-2xl leading-relaxed">{subtitle}</p>}
+      <h1 className="font-display text-[1.75rem] leading-tight font-semibold text-ink-50">{title}</h1>
+      {subtitle && <p className="text-sm text-ink-400 max-w-[68ch]">{subtitle}</p>}
     </div>
     {right && <div className="shrink-0">{right}</div>}
   </div>
 );
 
 /* ----------------------------------------------------------------------------
- * Pill
+ * Pill: status tag. Colour only when the status needs attention.
  * ------------------------------------------------------------------------- */
+const PILL_TONES: Record<string, string> = {
+  cyan: "bg-steel-500/15 text-steel-200 border-steel-400/30",
+  violet: "bg-steel-500/15 text-steel-200 border-steel-400/30",
+  emerald: "bg-ok-500/15 text-ok-200 border-ok-400/30",
+  amber: "bg-caution-500/15 text-caution-200 border-caution-400/35",
+  rose: "bg-alarm-500/15 text-alarm-200 border-alarm-400/35",
+  slate: "bg-white/[0.04] text-ink-300 border-white/10",
+};
+
 export const Pill: React.FC<{
   children: React.ReactNode;
   tone?: "cyan" | "emerald" | "amber" | "rose" | "violet" | "slate";
   className?: string;
-}> = ({ children, tone = "slate", className }) => {
-  const tones: Record<string, string> = {
-    cyan: "bg-cyan-500/15 text-cyan-200 border-cyan-400/30",
-    emerald: "bg-emerald-500/15 text-emerald-200 border-emerald-400/30",
-    amber: "bg-amber-500/15 text-amber-200 border-amber-400/30",
-    rose: "bg-rose-500/15 text-rose-200 border-rose-400/30",
-    violet: "bg-violet-500/15 text-violet-200 border-violet-400/30",
-    slate: "bg-white/5 text-slate-300 border-white/10",
-  };
-  return (
-    <span
-      className={clsx(
-        "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider border",
-        tones[tone],
-        className
-      )}
-    >
-      {children}
-    </span>
-  );
-};
-
-/* ----------------------------------------------------------------------------
- * LiveDot
- * ------------------------------------------------------------------------- */
-export const LiveDot: React.FC<{ color?: string; className?: string }> = ({
-  color = "#34d399",
-  className,
-}) => (
+}> = ({ children, tone = "slate", className }) => (
   <span
-    className={clsx("inline-block w-2 h-2 rounded-full radar-dot", className)}
-    style={{ color, backgroundColor: color }}
-  />
+    className={clsx(
+      "inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-xs font-medium border",
+      PILL_TONES[tone],
+      className
+    )}
+  >
+    {children}
+  </span>
 );
 
+export const LiveDot: React.FC<{ color?: string; className?: string }> = ({
+  color = "#64b088",
+  className,
+}) => <span className={clsx("live-dot", className)} style={{ backgroundColor: color }} />;
+
 /* ----------------------------------------------------------------------------
- * Buttons
+ * Buttons. One primary per screen region; everything else is secondary.
  * ------------------------------------------------------------------------- */
-export const PrimaryButton: React.FC<
-  React.ButtonHTMLAttributes<HTMLButtonElement> & { icon?: React.ReactNode }
-> = ({ children, className, icon, ...rest }) => (
-  <motion.button
-    whileTap={{ scale: 0.97 }}
-    whileHover={{ y: -1 }}
+type ButtonProps = React.ButtonHTMLAttributes<HTMLButtonElement> & { icon?: React.ReactNode };
+
+export const PrimaryButton: React.FC<ButtonProps> = ({ children, className, icon, ...rest }) => (
+  <button
     className={clsx(
-      "btn-sheen inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-bold text-white",
-      "shadow-lg shadow-cyan-500/20 transition-colors disabled:opacity-50 disabled:cursor-not-allowed",
+      "inline-flex items-center justify-center gap-2 h-9 px-4 rounded-md text-sm font-semibold",
+      "bg-ink-100 text-ink-950 hover:bg-white active:bg-ink-200 transition-colors duration-100",
+      "disabled:opacity-50 disabled:cursor-not-allowed",
       className
     )}
-    style={{
-      backgroundImage: "linear-gradient(110deg, var(--role-accent), var(--role-accent-2))",
-    }}
-    {...(rest as any)}
+    {...rest}
   >
     {icon}
     {children}
-  </motion.button>
+  </button>
 );
 
-export const GhostButton: React.FC<
-  React.ButtonHTMLAttributes<HTMLButtonElement> & { icon?: React.ReactNode }
-> = ({ children, className, icon, ...rest }) => (
-  <motion.button
-    whileTap={{ scale: 0.97 }}
+export const GhostButton: React.FC<ButtonProps> = ({ children, className, icon, ...rest }) => (
+  <button
     className={clsx(
-      "inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold text-slate-200",
-      "bg-white/5 border border-white/10 hover:border-white/20 hover:bg-white/10 hover:text-white transition-all",
+      "inline-flex items-center justify-center gap-2 h-9 px-3.5 rounded-md text-sm font-medium text-ink-200",
+      "border border-white/10 hover:border-white/20 hover:bg-white/[0.04] hover:text-ink-50 transition-colors duration-100",
+      "disabled:opacity-50 disabled:cursor-not-allowed",
       className
     )}
-    {...(rest as any)}
+    {...rest}
   >
     {icon}
     {children}
-  </motion.button>
+  </button>
 );
 
 /* ----------------------------------------------------------------------------
- * StatCard — animated metric tile with tilt + rail
+ * StatCard: a read-out. Label, figure, one line of context.
+ * `tone` colours only the figure's icon, and only when it signals a state.
  * ------------------------------------------------------------------------- */
 export const StatCard: React.FC<{
   label: string;
@@ -294,33 +181,27 @@ export const StatCard: React.FC<{
   prefix?: string;
   hint?: React.ReactNode;
   icon?: React.ReactNode;
-  tone?: string; // hex accent for the icon
-}> = ({ label, value, decimals, suffix, prefix, hint, icon, tone = "#22d3ee" }) => (
-  <Tilt className="h-full" max={6}>
-    <div className="rail-card glass-panel glass-panel-hover h-full p-5 rounded-2xl space-y-3">
-      <div className="flex items-center justify-between">
-        <span className="kicker">{label}</span>
-        <span
-          className="w-9 h-9 rounded-xl flex items-center justify-center border"
-          style={{
-            color: tone,
-            backgroundColor: `${tone}1f`,
-            borderColor: `${tone}40`,
-          }}
-        >
+  tone?: string;
+}> = ({ label, value, decimals, suffix, prefix, hint, icon, tone }) => (
+  <div className="panel h-full p-4 flex flex-col gap-2">
+    <div className="flex items-center justify-between gap-3">
+      <span className="text-sm font-medium text-ink-300">{label}</span>
+      {icon && (
+        <span className="text-ink-500" style={tone ? { color: tone } : undefined}>
           {icon}
         </span>
-      </div>
-      <div className="font-display text-3xl font-bold text-white">
-        <AnimatedNumber value={value} decimals={decimals} prefix={prefix} suffix={suffix} />
-      </div>
-      {hint && <p className="text-[11px] text-slate-400 leading-relaxed">{hint}</p>}
+      )}
     </div>
-  </Tilt>
+    <div className="font-display text-[2rem] leading-none font-semibold text-ink-50">
+      <AnimatedNumber value={value} decimals={decimals} prefix={prefix} suffix={suffix} />
+    </div>
+    {hint && <p className="text-xs text-ink-400 leading-relaxed">{hint}</p>}
+  </div>
 );
 
 /* ----------------------------------------------------------------------------
- * Panel — standard glass container with optional featured aurora ring
+ * Panel: the standard container. `featured` adds a steel edge for the one
+ * thing on a screen that needs the operator's attention first.
  * ------------------------------------------------------------------------- */
 export const Panel: React.FC<{
   children: React.ReactNode;
@@ -330,9 +211,9 @@ export const Panel: React.FC<{
 }> = ({ children, className, featured, hover }) => (
   <div
     className={clsx(
-      "glass-panel rounded-2xl",
-      featured && "aurora-ring",
-      hover && "glass-panel-hover rail-card",
+      "panel",
+      featured && "border-steel-400/40",
+      hover && "panel-interactive",
       className
     )}
   >

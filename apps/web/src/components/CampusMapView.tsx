@@ -6,11 +6,9 @@ import {
   Footprints,
   Bus,
   AlertTriangle,
-  Building2,
-  Radio,
-  Layers,
-  Sparkles,
 } from "lucide-react";
+import { CampusPlan } from "./illustrations";
+import { SectionHeader } from "./ui";
 
 export interface GISMarker {
   id: string;
@@ -41,7 +39,7 @@ export const KIIT_GIS_LOCATIONS: GISMarker[] = [
     lng: 85.8180,
     capacity: 500,
     currentCount: 0,
-    details: "Outage: Ceiling AC leak reported by Estate Office (08:00 IST). 4 sessions displaced.",
+    details: "Closed: the Estate Office reported a ceiling AC leak at 08:00 IST. Four sessions have to move.",
     googleMapsUrl: "https://www.google.com/maps/search/?api=1&query=Auditorium+Campus+6+KIIT+Bhubaneswar",
     googleMapsDirectionsUrl: "https://www.google.com/maps/dir/?api=1&destination=20.3540,85.8180",
     walkingDistanceMetersFromMainAud: 0,
@@ -58,7 +56,7 @@ export const KIIT_GIS_LOCATIONS: GISMarker[] = [
     lng: 85.8188,
     capacity: 600,
     currentCount: 570,
-    details: "Relocated destination for Opening Ceremony & Valedictory. Weather canopy rig on standby.",
+    details: "Now hosting the Opening Ceremony and the valedictory. A rain canopy is on standby.",
     googleMapsUrl: "https://www.google.com/maps/search/?api=1&query=Open+Air+Theatre+KIIT+Campus+6+Bhubaneswar",
     googleMapsDirectionsUrl: "https://www.google.com/maps/dir/?api=1&origin=20.3540,85.8180&destination=20.3552,85.8188",
     walkingDistanceMetersFromMainAud: 120,
@@ -75,7 +73,7 @@ export const KIIT_GIS_LOCATIONS: GISMarker[] = [
     lng: 85.8210,
     capacity: 250,
     currentCount: 180,
-    details: "Relocated destination for Keynote AI in FinTech. Bose F1 array active.",
+    details: "Now hosting the AI in FinTech keynote. PA system is set up.",
     googleMapsUrl: "https://www.google.com/maps/search/?api=1&query=Campus+7+Auditorium+KIIT+Bhubaneswar",
     googleMapsDirectionsUrl: "https://www.google.com/maps/dir/?api=1&origin=20.3540,85.8180&destination=20.3582,85.8210",
     walkingDistanceMetersFromMainAud: 450,
@@ -92,7 +90,7 @@ export const KIIT_GIS_LOCATIONS: GISMarker[] = [
     lng: 85.8242,
     capacity: 200,
     currentCount: 95,
-    details: "Standby contingency hall with hybrid live streaming setup.",
+    details: "Free as a backup hall. Set up for live streaming.",
     googleMapsUrl: "https://www.google.com/maps/search/?api=1&query=KIIT+Student+Activity+Centre+KSAC+Bhubaneswar",
     googleMapsDirectionsUrl: "https://www.google.com/maps/dir/?api=1&origin=20.3540,85.8180&destination=20.3620,85.8242",
     walkingDistanceMetersFromMainAud: 850,
@@ -109,7 +107,7 @@ export const KIIT_GIS_LOCATIONS: GISMarker[] = [
     lng: 85.8172,
     capacity: 350,
     currentCount: 0,
-    details: "Indoor weather fallback stage configured for evening lightning contingencies.",
+    details: "Indoor backup stage in case of evening lightning.",
     googleMapsUrl: "https://www.google.com/maps/search/?api=1&query=Campus+6+Indoor+Stadium+KIIT+Bhubaneswar",
     googleMapsDirectionsUrl: "https://www.google.com/maps/dir/?api=1&origin=20.3540,85.8180&destination=20.3548,85.8172",
     walkingDistanceMetersFromMainAud: 110,
@@ -126,7 +124,7 @@ export const KIIT_GIS_LOCATIONS: GISMarker[] = [
     lng: 85.8145,
     capacity: 150,
     currentCount: 110,
-    details: "Hosting academic breakout sessions and speaker green rooms.",
+    details: "Breakout sessions and speaker green rooms.",
     googleMapsUrl: "https://www.google.com/maps/search/?api=1&query=KIIT+Campus+3+Bhubaneswar",
     googleMapsDirectionsUrl: "https://www.google.com/maps/dir/?api=1&destination=20.3518,85.8145",
     walkingDistanceMetersFromMainAud: 650,
@@ -143,7 +141,7 @@ export const KIIT_GIS_LOCATIONS: GISMarker[] = [
     lng: 85.8195,
     capacity: 25,
     currentCount: 18,
-    details: "High-frequency 3-minute transit link connecting displaced attendees between Campus 6 and 7.",
+    details: "A shuttle every 3 minutes between Campus 6 and Campus 7 for attendees of moved sessions.",
     googleMapsUrl: "https://www.google.com/maps/search/?api=1&query=KIIT+Road+Campus+6+Bhubaneswar",
     googleMapsDirectionsUrl: "https://www.google.com/maps/dir/?api=1&destination=20.3560,85.8195",
     walkingDistanceMetersFromMainAud: 250,
@@ -160,7 +158,7 @@ export const KIIT_GIS_LOCATIONS: GISMarker[] = [
     lng: 85.8205,
     capacity: 50,
     currentCount: 32,
-    details: "Active emergency transit between KP-6 Hostels, Campus 6 and Campus 7.",
+    details: "Extra shuttle between the KP-6 hostels, Campus 6 and Campus 7.",
     googleMapsUrl: "https://www.google.com/maps/search/?api=1&query=KIIT+Campus+7+Bhubaneswar",
     googleMapsDirectionsUrl: "https://www.google.com/maps/dir/?api=1&destination=20.3570,85.8205",
     walkingDistanceMetersFromMainAud: 350,
@@ -175,7 +173,7 @@ export const KIIT_GIS_LOCATIONS: GISMarker[] = [
     status: "active",
     lat: 20.3535,
     lng: 85.8175,
-    details: "Optical attendee counters active: 380 scanned for Opening Ceremony.",
+    details: "Entry counters are on: 380 people scanned in for the Opening Ceremony.",
     googleMapsUrl: "https://www.google.com/maps/search/?api=1&query=KIIT+Campus+6+Gate+1+Bhubaneswar",
     googleMapsDirectionsUrl: "https://www.google.com/maps/dir/?api=1&destination=20.3535,85.8175",
     walkingDistanceMetersFromMainAud: 80,
@@ -187,7 +185,7 @@ export const KIIT_GIS_LOCATIONS: GISMarker[] = [
 export const CampusMapView: React.FC = () => {
   const [selectedLocation, setSelectedLocation] = useState<GISMarker | null>(KIIT_GIS_LOCATIONS[0]);
   const [activeFilter, setActiveFilter] = useState<string>("all");
-  const [mapStyle, setMapStyle] = useState<"satellite" | "streets">("streets");
+  const [mapStyle, setMapStyle] = useState<"satellite" | "streets" | "plan">("streets");
 
   const filteredLocations = KIIT_GIS_LOCATIONS.filter((loc) => {
     if (activeFilter === "all") return true;
@@ -200,221 +198,169 @@ export const CampusMapView: React.FC = () => {
       : "KIIT University Campus 6 Bhubaneswar"
   )}&t=${mapStyle === "satellite" ? "k" : "m"}&z=17&ie=UTF8&iwloc=&output=embed`;
 
+  const FILTERS = [
+    { id: "all", label: "All" },
+    { id: "auditorium", label: "Auditoriums" },
+    { id: "oat", label: "Open air" },
+    { id: "shuttle", label: "Shuttle stops" },
+    { id: "gate", label: "Gates" },
+  ];
+  const segBtn = (active: boolean) =>
+    `h-8 px-3 rounded text-sm whitespace-nowrap border transition-colors duration-100 ${
+      active ? "bg-white/[0.08] text-ink-50 border-white/15" : "text-ink-400 hover:text-ink-100 border-transparent"}`;
+
   return (
-    <div className="space-y-8">
-      {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div>
-          <div className="flex items-center space-x-2">
-            <h1 className="font-display text-2xl md:text-[28px] font-bold text-white tracking-tight">
-              KIIT Campus <span className="text-cyan-400">Interactive Google Map</span>
-            </h1>
-            <span className="inline-flex items-center space-x-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/10 text-emerald-400 border border-emerald-500/30">
-              <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-              <span>Google Maps Live</span>
-            </span>
+    <div className="space-y-6">
+      <SectionHeader
+        title="Campus map"
+        subtitle="Where each venue, gate and shuttle stop is, and how far it is from the closed Main Auditorium."
+        right={
+          <div role="group" aria-label="Show on map" className="flex items-center gap-1 overflow-x-auto">
+            {FILTERS.map((f) => (
+              <button key={f.id} onClick={() => setActiveFilter(f.id)} aria-pressed={activeFilter === f.id} className={segBtn(activeFilter === f.id)}>
+                {f.label}
+              </button>
+            ))}
           </div>
-          <p className="text-xs text-slate-400 mt-1">
-            Live interactive Google Maps with venue auto-focus, satellite switch, and turn-by-turn routing.
-          </p>
-        </div>
+        }
+      />
 
-        {/* Filter Pills */}
-        <div className="flex items-center space-x-1 overflow-x-auto bg-slate-900/90 p-1.5 rounded-2xl border border-white/10">
-          {[
-            { id: "all", label: "All Assets" },
-            { id: "auditorium", label: "Auditoriums" },
-            { id: "oat", label: "OAT" },
-            { id: "shuttle", label: "Shuttles" },
-            { id: "gate", label: "Gates" },
-          ].map((f) => (
-            <button
-              key={f.id}
-              onClick={() => setActiveFilter(f.id)}
-              className={`px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-all ${
-                activeFilter === f.id
-                  ? "bg-slate-800 text-cyan-300 border border-cyan-500/40 shadow-sm"
-                  : "text-slate-400 hover:text-slate-200"
-              }`}
-            >
-              {f.label}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      {/* Main Split: Interactive Real Map (7 cols) + Real Distance Matrix (5 cols) */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        {/* Left: Main Map Display (7 cols) */}
-        <div className="lg:col-span-7 space-y-3">
-          <div className="glass-panel p-2 rounded-3xl overflow-hidden border border-white/10 relative shadow-2xl">
-            {/* Real Google Maps Embed Container */}
-            <div className="relative w-full h-[540px] rounded-2xl overflow-hidden bg-slate-950">
-              <iframe
-                title="Google Maps Live KIIT Campus View"
-                src={googleMapsEmbedUrl}
-                className="w-full h-full border-0 rounded-2xl"
-                loading="lazy"
-                allowFullScreen
-              />
-
-              {/* Focus Overlay Badge */}
-              <div className="absolute top-4 left-4 z-10 px-3.5 py-2 rounded-xl bg-slate-950/95 backdrop-blur-md border border-white/10 shadow-xl flex items-center space-x-2 text-xs">
-                <MapPin className="w-4 h-4 text-cyan-400" />
-                <span className="font-bold text-white">
-                  {selectedLocation ? selectedLocation.name : "KIIT University Campus"}
-                </span>
-                <span className="text-[10px] text-cyan-300 font-mono">
-                  ({selectedLocation ? `${selectedLocation.lat.toFixed(4)}, ${selectedLocation.lng.toFixed(4)}` : "Live GPS"})
-                </span>
+        <div className="lg:col-span-7">
+          <div className="panel overflow-hidden">
+            <div className="flex items-center justify-between gap-3 px-4 py-3 border-b border-white/5">
+              <div className="flex items-center gap-2 text-sm min-w-0">
+                <MapPin className="w-4 h-4 text-ink-400 shrink-0" />
+                <span className="text-ink-50 truncate">{selectedLocation ? selectedLocation.name : "KIIT University"}</span>
+                {selectedLocation && (
+                  <span className="font-mono text-xs text-ink-500 hidden sm:inline">
+                    {selectedLocation.lat.toFixed(4)}, {selectedLocation.lng.toFixed(4)}
+                  </span>
+                )}
               </div>
-
-              {/* Map Type Switcher for Google Maps */}
-              <div className="absolute top-4 right-4 z-10 flex items-center space-x-1.5 p-1 rounded-xl bg-slate-950/95 backdrop-blur-md border border-white/10 shadow-xl text-xs">
-                <button
-                  onClick={() => setMapStyle("streets")}
-                  className={`px-3 py-1 rounded-lg font-bold text-[11px] transition-all ${
-                    mapStyle !== "satellite"
-                      ? "bg-cyan-500/30 text-cyan-300 border border-cyan-500/50 shadow-sm"
-                      : "text-slate-400 hover:text-white"
-                  }`}
-                >
-                  Google Map
-                </button>
-                <button
-                  onClick={() => setMapStyle("satellite")}
-                  className={`px-3 py-1 rounded-lg font-bold text-[11px] transition-all ${
-                    mapStyle === "satellite"
-                      ? "bg-cyan-500/30 text-cyan-300 border border-cyan-500/50 shadow-sm"
-                      : "text-slate-400 hover:text-white"
-                  }`}
-                >
-                  Google Satellite
-                </button>
+              <div role="group" aria-label="Map type" className="flex items-center gap-1 shrink-0">
+                <button onClick={() => setMapStyle("streets")} aria-pressed={mapStyle === "streets"} className={segBtn(mapStyle === "streets")}>Map</button>
+                <button onClick={() => setMapStyle("satellite")} aria-pressed={mapStyle === "satellite"} className={segBtn(mapStyle === "satellite")}>Satellite</button>
+                <button onClick={() => setMapStyle("plan")} aria-pressed={mapStyle === "plan"} className={segBtn(mapStyle === "plan")}>Site plan</button>
               </div>
+            </div>
+
+            <div className="relative w-full h-[540px] bg-ink-950">
+              {mapStyle === "plan" ? (
+                <div className="w-full h-full p-6 flex items-center justify-center">
+                  <CampusPlan className="w-full h-full" />
+                </div>
+              ) : (
+                <iframe
+                  title={`Google Maps: ${selectedLocation ? selectedLocation.name : "KIIT University"}`}
+                  src={googleMapsEmbedUrl}
+                  className="w-full h-full border-0"
+                  loading="lazy"
+                  allowFullScreen
+                />
+              )}
             </div>
           </div>
         </div>
 
-        {/* Right: Selected Venue Real Coordinates, Google Maps Links & Transit Matrix (5 cols) */}
         <div className="lg:col-span-5 space-y-4">
           {selectedLocation ? (
-            <div className="glass-panel p-6 rounded-3xl space-y-5 border border-white/10 shadow-xl">
-              <div>
-                <div className="flex items-center justify-between">
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-cyan-400 bg-cyan-950/60 px-2 py-0.5 rounded border border-cyan-500/30">
-                    {selectedLocation.category}
-                  </span>
-                  <span className="font-mono text-[11px] text-slate-400">
+            <aside className="panel p-6 space-y-5">
+              <div className="space-y-1">
+                <div className="flex items-center justify-between gap-3 text-sm text-ink-400">
+                  <span className="capitalize">{selectedLocation.category === "oat" ? "Open air" : selectedLocation.category}</span>
+                  <span className="font-mono text-xs text-ink-500">
                     {selectedLocation.lat.toFixed(4)}° N, {selectedLocation.lng.toFixed(4)}° E
                   </span>
                 </div>
-                <h2 className="text-xl font-bold text-white mt-2">{selectedLocation.name}</h2>
-                <p className="text-xs text-slate-400 mt-0.5">{selectedLocation.campus}</p>
+                <h2 className="font-display text-2xl font-semibold text-ink-50">{selectedLocation.name}</h2>
+                <p className="text-sm text-ink-400">{selectedLocation.campus}</p>
               </div>
 
-              {/* Status & Details */}
-              <div
-                className={`p-4 rounded-2xl border text-xs leading-relaxed ${
+              <p
+                className={`text-sm leading-relaxed ${
                   selectedLocation.status === "disrupted"
-                    ? "bg-rose-950/30 border-rose-500/40 text-rose-200"
-                    : "bg-slate-900/80 border-white/5 text-slate-200"
-                }`}
+                    ? "px-4 py-3 rounded-md bg-alarm-500/10 border border-alarm-400/30 text-alarm-200"
+                    : "text-ink-200"}`}
               >
+                {selectedLocation.status === "disrupted" && <AlertTriangle className="w-4 h-4 inline mr-1.5 -mt-0.5" />}
                 {selectedLocation.details}
-              </div>
+              </p>
 
-              {/* Real Walking & Transit Distances from Main Auditorium */}
-              <div>
-                <div className="text-xs font-bold uppercase tracking-wider text-slate-400 mb-2.5 flex items-center space-x-1.5">
-                  <Navigation className="w-4 h-4 text-cyan-400" />
-                  <span>Real Transit Distance from Main Aud (Campus 6)</span>
-                </div>
-
-                <div className="grid grid-cols-3 gap-2 text-center text-xs">
-                  <div className="p-3 rounded-2xl bg-slate-900/80 border border-white/5">
-                    <span className="text-[10px] text-slate-400 flex items-center justify-center space-x-1">
-                      <Footprints className="w-3 h-3 text-cyan-400" />
-                      <span>Walking Dist</span>
-                    </span>
-                    <div className="font-bold text-white mt-1">
-                      {selectedLocation.walkingDistanceMetersFromMainAud} Meters
-                    </div>
+              <section className="space-y-2">
+                <h3 className="text-sm font-semibold text-ink-100">From the Main Auditorium</h3>
+                <dl className="grid grid-cols-3 gap-3 text-sm">
+                  <div>
+                    <dt className="text-ink-500 flex items-center gap-1"><Footprints className="w-3 h-3" /> Distance</dt>
+                    <dd className="font-display text-lg font-semibold text-ink-50 tabular-nums">{selectedLocation.walkingDistanceMetersFromMainAud} m</dd>
                   </div>
-
-                  <div className="p-3 rounded-2xl bg-slate-900/80 border border-white/5">
-                    <span className="text-[10px] text-slate-400">Walk Time</span>
-                    <div className="font-bold text-cyan-300 mt-1">
-                      {selectedLocation.walkingTimeMinutesFromMainAud} Min
-                    </div>
+                  <div>
+                    <dt className="text-ink-500">On foot</dt>
+                    <dd className="font-display text-lg font-semibold text-ink-50 tabular-nums">{selectedLocation.walkingTimeMinutesFromMainAud} min</dd>
                   </div>
-
-                  <div className="p-3 rounded-2xl bg-slate-900/80 border border-white/5">
-                    <span className="text-[10px] text-slate-400 flex items-center justify-center space-x-1">
-                      <Bus className="w-3 h-3 text-indigo-400" />
-                      <span>Shuttle Time</span>
-                    </span>
-                    <div className="font-bold text-indigo-300 mt-1">
-                      {selectedLocation.shuttleTimeMinutesFromMainAud} Min
-                    </div>
+                  <div>
+                    <dt className="text-ink-500 flex items-center gap-1"><Bus className="w-3 h-3" /> By shuttle</dt>
+                    <dd className="font-display text-lg font-semibold text-ink-50 tabular-nums">{selectedLocation.shuttleTimeMinutesFromMainAud} min</dd>
                   </div>
-                </div>
-              </div>
+                </dl>
+              </section>
 
-              {/* Real Google Maps Navigation Links */}
-              <div className="space-y-2 pt-2 border-t border-white/10">
+              <div className="flex flex-wrap gap-2 pt-4 border-t border-white/5">
                 <a
                   href={selectedLocation.googleMapsUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="w-full py-2.5 px-4 rounded-xl bg-gradient-to-r from-cyan-600 to-indigo-600 hover:from-cyan-500 hover:to-indigo-500 text-white font-bold text-xs flex items-center justify-center space-x-2 transition-all shadow-lg shadow-cyan-500/20"
+                  className="inline-flex items-center gap-2 h-9 px-4 rounded-md bg-ink-100 text-ink-950 hover:bg-white text-sm font-semibold transition-colors duration-100"
                 >
-                  <MapPin className="w-3.5 h-3.5" />
-                  <span>Open Exact Pin on Google Maps</span>
-                  <ExternalLink className="w-3 h-3" />
+                  <MapPin className="w-4 h-4" />
+                  Open in Google Maps
+                  <ExternalLink className="w-3.5 h-3.5" />
                 </a>
-
                 <a
                   href={selectedLocation.googleMapsDirectionsUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="w-full py-2.5 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 border border-white/10 text-slate-300 font-semibold text-xs flex items-center justify-center space-x-2 transition-all"
+                  className="inline-flex items-center gap-2 h-9 px-3.5 rounded-md border border-white/10 hover:border-white/20 text-sm text-ink-200 hover:text-ink-50 transition-colors duration-100"
                 >
-                  <Navigation className="w-3.5 h-3.5 text-indigo-400" />
-                  <span>Get Live Turn-by-Turn Directions</span>
-                  <ExternalLink className="w-3 h-3" />
+                  <Navigation className="w-4 h-4" />
+                  Directions
+                  <ExternalLink className="w-3.5 h-3.5" />
                 </a>
               </div>
-            </div>
+            </aside>
           ) : (
-            <div className="glass-panel p-12 text-center text-slate-500 text-xs">
-              Click any pin on the map to inspect real distance and GPS data.
+            <div className="panel p-12 text-center text-sm text-ink-500">
+              Select a place to see how far it is from the Main Auditorium.
             </div>
           )}
 
-          {/* Quick List of All KIIT Campuses */}
-          <div className="glass-panel p-4 rounded-3xl space-y-2 max-h-56 overflow-y-auto border border-white/5">
-            <div className="text-[10px] font-bold uppercase text-slate-400 tracking-wider">
-              Filtered Campus Pins ({filteredLocations.length})
-            </div>
-            {filteredLocations.map((loc) => (
-              <div
-                key={loc.id}
-                onClick={() => setSelectedLocation(loc)}
-                className={`p-3 rounded-2xl border cursor-pointer flex items-center justify-between text-xs transition-all ${
-                  selectedLocation?.id === loc.id
-                    ? "bg-cyan-950/50 border-cyan-500/40 shadow-sm"
-                    : "bg-slate-900/60 hover:bg-slate-800/80 border-white/5"
-                }`}
-              >
-                <div>
-                  <div className="font-semibold text-white truncate">{loc.name}</div>
-                  <div className="text-[10px] text-slate-400">{loc.walkingDistanceMetersFromMainAud}m from Main Aud</div>
-                </div>
-                <span className="text-cyan-400 text-xs font-bold font-mono">Focus →</span>
-              </div>
-            ))}
-          </div>
+          <section className="panel">
+            <h3 className="px-4 pt-4 pb-2 text-sm font-semibold text-ink-100">
+              Places <span className="text-ink-500 font-normal tabular-nums">{filteredLocations.length}</span>
+            </h3>
+            <ul className="max-h-60 overflow-y-auto pb-2">
+              {filteredLocations.map((loc) => {
+                const active = selectedLocation?.id === loc.id;
+                return (
+                  <li key={loc.id}>
+                    <button
+                      type="button"
+                      onClick={() => setSelectedLocation(loc)}
+                      aria-pressed={active}
+                      className={`w-full text-left px-4 py-2.5 flex items-center justify-between gap-3 text-sm transition-colors duration-100 ${
+                        active ? "bg-white/[0.06]" : "hover:bg-white/[0.03]"}`}
+                    >
+                      <span className={`truncate ${active ? "text-ink-50" : "text-ink-200"}`}>
+                        {loc.status === "disrupted" && <span className="inline-block w-1.5 h-1.5 rounded-full bg-alarm-400 mr-2 align-middle" />}
+                        {loc.name}
+                      </span>
+                      <span className="text-ink-500 tabular-nums shrink-0">{loc.walkingDistanceMetersFromMainAud} m</span>
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
         </div>
       </div>
     </div>

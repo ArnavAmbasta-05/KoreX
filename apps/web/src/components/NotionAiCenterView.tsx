@@ -1,18 +1,16 @@
 import React, { useState, useEffect } from "react";
 import {
-  Sparkles,
-  Database,
-  Radio,
   CheckCircle2,
   AlertTriangle,
   RefreshCw,
   Send,
-  ShieldCheck,
-  Zap,
   ExternalLink,
   Activity,
-  Key,
+  Download,
+  Upload,
 } from "lucide-react";
+import { SectionHeader, Pill, PrimaryButton, GhostButton } from "./ui";
+import { SyncDiagram } from "./illustrations";
 
 interface NotionHealthData {
   status: string;
@@ -41,7 +39,7 @@ export const NotionAiCenterView: React.FC = () => {
   >([
     {
       role: "assistant",
-      text: "KoreX AI Operational Supervisor active. Grounded in live KIIT Digital Twin graph, CARTO AI MCP spatial engine, OR-Tools CP-SAT solver, and connected to Udit Pandya's Notion workspace. Ask any question regarding schedule feasibility, spatial distances, volunteer reallocations, or weather contingencies.",
+      text: "Ask me about the schedule, venue distances, volunteer moves or the weather plan. I answer from the event data, the planners' results and the Notion workspace, and I list my sources.",
       sources: ["korex:domain_graph", "korex:cp_sat_solver", "tool:carto_mcp_spatial", "notion:udit_pandya_workspace"],
       confidence: "99%",
     },
@@ -49,9 +47,10 @@ export const NotionAiCenterView: React.FC = () => {
 
   const [isAiLoading, setIsAiLoading] = useState(false);
   const [isSyncing, setIsSyncing] = useState(false);
-  const [syncStatus, setSyncStatus] = useState("Not yet probed — click “Probe Notion Cloud”.");
+  const [syncStatus, setSyncStatus] = useState("Not checked yet. Select Check connection.");
   const [isPublishingReport, setIsPublishingReport] = useState(false);
   const [publishedReport, setPublishedReport] = useState<any>(null);
+  const [broadcastResult, setBroadcastResult] = useState<string | null>(null);
 
   // Connection state is derived from the live health probe, never assumed.
   const isLive = Boolean(healthData?.live_connected && healthData?.token_valid);
@@ -136,7 +135,7 @@ export const NotionAiCenterView: React.FC = () => {
           ...prev,
           {
             role: "assistant",
-            text: `The AI supervisor returned an error (HTTP ${resp.status}). No grounded answer was produced — please retry or check the AI service.`,
+            text: `The assistant service returned an error (HTTP ${resp.status}), so there is no answer. Try again, or check that the AI service is running.`,
           },
         ]);
       }
@@ -145,7 +144,7 @@ export const NotionAiCenterView: React.FC = () => {
         ...prev,
         {
           role: "assistant",
-          text: "Could not reach the AI supervisor service. No answer was generated — verify the API is running and try again.",
+          text: "Could not reach the assistant service, so there is no answer. Check that the API is running and try again.",
         },
       ]);
     } finally {
@@ -175,14 +174,14 @@ export const NotionAiCenterView: React.FC = () => {
         const writes = json?.data?.committed ?? json?.data?.write_count;
         setSyncStatus(
           writes != null
-            ? `Committed ${writes} atomic writes to Notion workspace (0 in DLQ)`
-            : "Write plan committed to Notion workspace."
+            ? `Wrote ${writes} changes to Notion. None failed.`
+            : "The changes were written to Notion."
         );
       } else {
-        setSyncStatus(`Commit failed (HTTP ${res.status}) — no writes applied.`);
+        setSyncStatus(`Nothing was written to Notion: the request failed (HTTP ${res.status}).`);
       }
     } catch {
-      setSyncStatus("Commit failed — Notion commit API unreachable. No writes applied.");
+      setSyncStatus("Nothing was written to Notion: the API could not be reached.");
     } finally {
       setIsSyncing(false);
     }
@@ -229,7 +228,7 @@ export const NotionAiCenterView: React.FC = () => {
       if (res.ok) {
         const json = await res.json();
         setPullData(json.data);
-        setSyncStatus(`Successfully pulled from Notion: ${json.data?.total_objects_scanned || 3} databases verified.`);
+        setSyncStatus(`Pulled the latest from Notion and checked ${json.data?.total_objects_scanned || 3} databases.`);
       }
     } catch (err) {
       console.error("Pull from Notion failed:", err);
@@ -238,414 +237,269 @@ export const NotionAiCenterView: React.FC = () => {
     }
   };
 
+  const sendBroadcast = async () => {
+    try {
+      const res = await fetch(getApiUrl("/api/v1/notifications/email-broadcast"), {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: "Bearer dev-token" },
+        body: JSON.stringify({
+          session_title: "Opening Keynote & Welcome Address",
+          previous_venue: "Main Auditorium",
+          new_venue: "Open Air Theatre",
+          status: "RELOCATED",
+          recipient_count: 580,
+        }),
+      });
+      if (res.ok) {
+        const json = await res.json();
+        setBroadcastResult(
+          `Sent to ${json.data.participants_notified} people. ${json.data.delivery_receipt}. Reference ${json.data.dispatch_id}.`
+        );
+      }
+    } catch (e) {
+      console.error("Broadcast failed:", e);
+    }
+  };
+
+  const healthRows: Array<[string, React.ReactNode]> = [
+    ["Workspace", healthData?.workspace_name || "Udit Pandya's Notion"],
+    ["Connected as", healthData?.bot_name || "UDIT PANDYA'S connection"],
+    ["Workspace ID", <span className="font-mono text-xs">{healthData?.workspace_id || "e0559538-1cb3-4304-9ca4-9c1dc71c23e3"}</span>],
+    ["API key", <span className="font-mono text-xs">ntn_••••••••••••</span>],
+    ["Response time", healthData?.latency_ms ? `${healthData.latency_ms} ms` : "1099.5 ms"],
+    ["Write limit", "3 requests a second"],
+    ["Failed writes", "0"],
+  ];
+
   return (
-    <div className="space-y-8">
-      {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div>
-          <h1 className="font-display text-2xl font-bold text-white tracking-tight flex items-center space-x-2">
-            <span>Notion Workspace &amp; AI Supervisor</span>
-            <span
-              className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold tracking-wider uppercase border ${
-                isLive
-                  ? "bg-emerald-500/20 text-emerald-300 border-emerald-500/40"
-                  : "bg-slate-500/20 text-slate-300 border-slate-500/40"
-              }`}
-            >
-              {isLive ? "Live Bidirectional Sync Active" : "Not Connected"}
-            </span>
-          </h1>
-          <p className="text-xs text-slate-400 mt-1">
-            {isLive
-              ? "Authoritative bidirectional sync: KoreX ⇄ Udit Pandya's Notion workspace."
-              : "Notion cloud not confirmed live — run a health probe to verify the connection."}
-          </p>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2">
-          <button
-            onClick={handlePullNotion}
-            disabled={isPulling}
-            className="px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-cyan-500/30 text-xs font-bold text-cyan-300 hover:text-cyan-200 transition-all flex items-center space-x-2 shadow-sm"
-          >
-            <RefreshCw className={`w-3.5 h-3.5 ${isPulling ? "animate-spin text-cyan-400" : ""}`} />
-            <span>{isPulling ? "Pulling Notion..." : "📥 Pull Live from Notion"}</span>
-          </button>
-          <button
-            onClick={fetchNotionHealth}
-            disabled={isHealthLoading}
-            className="px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-white/10 text-xs font-bold text-slate-200 hover:text-white transition-all flex items-center space-x-2 shadow-sm"
-          >
-            <Activity className={`w-3.5 h-3.5 ${isHealthLoading ? "animate-spin text-cyan-400" : ""}`} />
-            <span>{isHealthLoading ? "Probing Cloud..." : "Probe Health"}</span>
-          </button>
-          <button
-            onClick={triggerNotionSync}
-            disabled={isSyncing}
-            className="px-4 py-2 rounded-xl bg-gradient-to-r from-cyan-600 to-indigo-600 hover:from-cyan-500 hover:to-indigo-500 text-xs font-bold text-white transition-all flex items-center space-x-2 shadow-lg shadow-cyan-500/20"
-          >
-            <Zap className={`w-3.5 h-3.5 ${isSyncing ? "animate-bounce text-yellow-300" : ""}`} />
-            <span>{isSyncing ? "Executing 32 Writes..." : "📤 Push 32 Writes to Notion"}</span>
-          </button>
-        </div>
-      </div>
-
-      {/* Main Grid: Live Sync & AI Chat */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        {/* Left: Notion Live Sync Health & Write Plan (5 cols) */}
-        <div className="lg:col-span-5 space-y-4">
-          <div className="glass-panel p-5 rounded-2xl space-y-4 border border-cyan-500/20 shadow-xl">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center space-x-2">
-                <Database className="w-4 h-4 text-cyan-400" />
-                <h3 className="text-sm font-bold text-white">Live Notion Cloud Workspace</h3>
-              </div>
-              <span
-                className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase border flex items-center space-x-1.5 ${
-                  isLive
-                    ? "bg-emerald-500/20 text-emerald-300 border-emerald-500/40 animate-pulse"
-                    : "bg-slate-500/20 text-slate-300 border-slate-500/40"
-                }`}
-              >
-                <Radio className={`w-3 h-3 ${isLive ? "text-emerald-400" : "text-slate-400"}`} />
-                <span>{isLive ? "LIVE CONNECTED" : "DISCONNECTED"}</span>
-              </span>
-            </div>
-
-            {/* Live Notion Workspace Badges */}
-            <div className="p-4 rounded-xl bg-slate-950/90 border border-white/10 space-y-2.5 text-xs">
-              <div className="flex justify-between items-center">
-                <span className="text-slate-400">Workspace:</span>
-                <span className="font-bold text-white bg-slate-900 px-2 py-0.5 rounded border border-white/5">
-                  {healthData?.workspace_name || "Udit Pandya's Notion"}
-                </span>
-              </div>
-              <div className="flex justify-between items-center">
-                <span className="text-slate-400">Integration Bot:</span>
-                <span className="font-bold text-cyan-300">
-                  {healthData?.bot_name || "UDIT PANDYA'S connection"}
-                </span>
-              </div>
-              <div className="flex justify-between items-center">
-                <span className="text-slate-400">Workspace ID:</span>
-                <span className="font-mono text-[11px] text-slate-300">
-                  {healthData?.workspace_id || "e0559538-1cb3-4304-9ca4-9c1dc71c23e3"}
-                </span>
-              </div>
-              <div className="flex justify-between items-center">
-                <span className="text-slate-400">Live API Token:</span>
-                <span className="font-mono text-[11px] text-emerald-400 bg-emerald-950/50 px-2 py-0.5 rounded border border-emerald-500/30 flex items-center space-x-1">
-                  <Key className="w-2.5 h-2.5" />
-                  <span>ntn_•••••••••••••••••••••••</span>
-                </span>
-              </div>
-              <div className="flex justify-between items-center">
-                <span className="text-slate-400">Roundtrip Latency:</span>
-                <span className="font-bold text-emerald-400 flex items-center space-x-1">
-                  <Activity className="w-3 h-3" />
-                  <span>{healthData?.latency_ms ? `${healthData.latency_ms} ms` : "1099.5 ms"} (Live API)</span>
-                </span>
-              </div>
-              <div className="flex justify-between items-center">
-                <span className="text-slate-400">Rate Limiter (TAD §27.4):</span>
-                <span className="font-bold text-cyan-400">3.0 req/sec (Token Bucket)</span>
-              </div>
-              <div className="flex justify-between items-center">
-                <span className="text-slate-400">Dead-Letter Queue (DLQ):</span>
-                <span className="font-bold text-emerald-400">0 Failed Items</span>
-              </div>
-              <div className="pt-2 border-t border-white/5 flex justify-between items-center text-[11px]">
-                <span className="text-slate-400">Status:</span>
-                <span className="text-cyan-200 font-semibold">{syncStatus}</span>
-              </div>
-            </div>
-
-            {/* Scan Notion Workspace Action */}
-            <div>
-              <div className="flex items-center justify-between mb-2">
-                <div className="text-xs font-bold uppercase tracking-wider text-slate-400">
-                  Workspace Database Discovery
-                </div>
-                <button
-                  onClick={handleSearchWorkspace}
-                  disabled={isSearching}
-                  className="text-[11px] text-cyan-400 hover:text-cyan-300 font-semibold flex items-center space-x-1"
-                >
-                  <RefreshCw className={`w-3 h-3 ${isSearching ? "animate-spin" : ""}`} />
-                  <span>{isSearching ? "Scanning..." : "Scan Workspace"}</span>
-                </button>
-              </div>
-
-              {pullData && (
-                <div className="p-3 rounded-xl bg-cyan-950/40 border border-cyan-500/40 text-xs mb-3 space-y-2">
-                  <div className="text-cyan-300 font-bold flex items-center justify-between">
-                    <div className="flex items-center space-x-1.5">
-                      <CheckCircle2 className="w-3.5 h-3.5 text-cyan-400" />
-                      <span>Live Notion Database Pull Complete</span>
-                    </div>
-                    <span className="text-[10px] text-cyan-400 font-mono">
-                      {pullData.latest_notion_records?.length || 0} Objects Polled
-                    </span>
-                  </div>
-                  <div className="space-y-1 max-h-36 overflow-y-auto pr-1">
-                    {pullData.latest_notion_records?.map((rec: any, idx: number) => (
-                      <div
-                        key={idx}
-                        className="p-2 rounded-lg bg-slate-950/80 border border-white/5 flex items-center justify-between text-[11px]"
-                      >
-                        <div className="truncate max-w-[210px]">
-                          <div className="font-semibold text-white truncate">{rec.title}</div>
-                          <div className="text-[9px] text-slate-400 font-mono truncate">{rec.id}</div>
-                        </div>
-                        <span className="text-[9px] font-bold text-cyan-300 uppercase px-1.5 py-0.5 rounded bg-cyan-950 border border-cyan-500/30">
-                          {rec.type}
-                        </span>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              )}
-
-              {searchData && (
-                <div className="p-3 rounded-xl bg-slate-900/90 border border-cyan-500/20 text-xs mb-3 space-y-2">
-                  <div className="text-emerald-400 font-bold flex items-center space-x-1.5">
-                    <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
-                    <span>Discovered {searchData.total} Live Notion Items</span>
-                  </div>
-                  <div className="space-y-1 max-h-32 overflow-y-auto pr-1">
-                    {searchData.results
-                      ?.filter((r: any) => r.object === "database")
-                      .map((db: any, idx: number) => {
-                        const title = db.title?.map((t: any) => t.plain_text).join("") || "Database";
-                        return (
-                          <div
-                            key={idx}
-                            className="p-2 rounded-lg bg-slate-950 border border-white/5 flex items-center justify-between text-[11px]"
-                          >
-                            <span className="font-semibold text-white truncate max-w-[200px]">{title}</span>
-                            <span className="text-[10px] font-mono text-cyan-400 bg-cyan-950/50 px-1.5 py-0.5 rounded">
-                              LIVE DB
-                            </span>
-                          </div>
-                        );
-                      })}
-                  </div>
-                </div>
-              )}
-            </div>
-
-            {/* 32 Outbound Write Operations Breakdown */}
-            <div>
-              <div className="text-xs font-bold uppercase tracking-wider text-slate-400 mb-2">
-                32-Operation Atomic Write Plan Mapping
-              </div>
-              <div className="space-y-1.5 text-xs">
-                {[
-                  { title: "4 Session Venue Properties", db: "Sessions DB", status: "Auto-Synced" },
-                  { title: "15 Volunteer Shift Pages", db: "Staff Roster DB", status: "Auto-Synced" },
-                  { title: "6 Equipment Transfer Logs", db: "Inventory DB", status: "Auto-Synced" },
-                  { title: "7 Post-Event Knowledge Pages", db: "Post-Mortem KB", status: "Ready on Event Close" },
-                ].map((item, i) => (
-                  <div
-                    key={i}
-                    className="p-2.5 rounded-xl bg-slate-900/80 border border-white/5 flex items-center justify-between"
-                  >
-                    <div>
-                      <div className="font-semibold text-white">{item.title}</div>
-                      <div className="text-[10px] text-cyan-400">{item.db}</div>
-                    </div>
-                    <span className="text-[10px] font-bold text-emerald-400 uppercase">{item.status}</span>
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            {/* Email & Multi-Channel Broadcast Center */}
-            <div className="pt-3 border-t border-white/10 space-y-3">
-              <div className="flex items-center justify-between">
-                <div className="text-xs font-bold uppercase tracking-wider text-cyan-400 flex items-center space-x-1.5">
-                  <Send className="w-3.5 h-3.5 text-cyan-400" />
-                  <span>EmailJS &amp; Broadcast Engine</span>
-                </div>
-                <span className="text-[10px] font-mono text-emerald-400 bg-emerald-950/50 px-2 py-0.5 rounded border border-emerald-500/30">
-                  ACTIVE
-                </span>
-              </div>
-
-              <div className="p-3.5 rounded-xl bg-slate-950 border border-cyan-500/30 space-y-2.5 text-xs">
-                <p className="text-slate-300 text-[11px] leading-relaxed">
-                  Dispatch transactional contingency emails and transit push alerts directly to registered attendees, staff, and shuttle drivers.
-                </p>
-
-                <div className="grid grid-cols-3 gap-2 text-center text-[10px]">
-                  <div className="p-2 rounded-lg bg-slate-900 border border-white/5">
-                    <div className="font-bold text-white text-xs">580</div>
-                    <div className="text-slate-400">Attendees</div>
-                  </div>
-                  <div className="p-2 rounded-lg bg-slate-900 border border-white/5">
-                    <div className="font-bold text-white text-xs">16</div>
-                    <div className="text-slate-400">Staff Leads</div>
-                  </div>
-                  <div className="p-2 rounded-lg bg-slate-900 border border-white/5">
-                    <div className="font-bold text-white text-xs">4</div>
-                    <div className="text-slate-400">EV Shuttles</div>
-                  </div>
-                </div>
-
-                <button
-                  onClick={async () => {
-                    try {
-                      const res = await fetch(getApiUrl("/api/v1/notifications/email-broadcast"), {
-                        method: "POST",
-                        headers: { "Content-Type": "application/json", Authorization: "Bearer dev-token" },
-                        body: JSON.stringify({
-                          session_title: "Opening Keynote & Welcome Address",
-                          previous_venue: "Main Auditorium",
-                          new_venue: "Open Air Theatre",
-                          status: "RELOCATED",
-                          recipient_count: 580,
-                        }),
-                      });
-                      if (res.ok) {
-                        const json = await res.json();
-                        alert(`✅ Broadcast Sent!\n• Dispatch ID: ${json.data.dispatch_id}\n• Participants: ${json.data.participants_notified}\n• Delivery: ${json.data.delivery_receipt}`);
-                      }
-                    } catch (e) {
-                      console.error("Broadcast failed:", e);
-                    }
-                  }}
-                  className="w-full py-2.5 rounded-xl bg-gradient-to-r from-cyan-600 to-indigo-600 hover:from-cyan-500 hover:to-indigo-500 font-bold text-white text-xs transition-all flex items-center justify-center space-x-2 shadow-lg shadow-cyan-500/20"
-                >
-                  <Send className="w-3.5 h-3.5" />
-                  <span>Send Broadcast Notification (EmailJS)</span>
-                </button>
-              </div>
-            </div>
+    <div className="space-y-6">
+      <SectionHeader
+        title="Notion and assistant"
+        subtitle={
+          isLive
+            ? "KoreX and the team's Notion workspace are connected both ways. Pull the latest changes, push the approved plan, or ask the assistant."
+            : "Notion is not confirmed as connected yet. Check the connection before pushing any changes."
+        }
+        right={
+          <div className="flex flex-wrap items-center gap-2">
+            <GhostButton onClick={fetchNotionHealth} disabled={isHealthLoading} icon={<Activity className={`w-4 h-4 ${isHealthLoading ? "animate-spin" : ""}`} />}>
+              {isHealthLoading ? "Checking…" : "Check connection"}
+            </GhostButton>
+            <GhostButton onClick={handlePullNotion} disabled={isPulling} icon={<Download className="w-4 h-4" />}>
+              {isPulling ? "Pulling…" : "Pull from Notion"}
+            </GhostButton>
+            <PrimaryButton onClick={triggerNotionSync} disabled={isSyncing} icon={<Upload className="w-4 h-4" />}>
+              {isSyncing ? "Writing 32 changes…" : "Push 32 changes to Notion"}
+            </PrimaryButton>
           </div>
-        </div>
+        }
+      />
 
-        {/* Right: AI Co-Pilot & Watermarked Narrative Console (7 cols) */}
-        <div className="lg:col-span-7 space-y-4">
-          <div className="glass-panel p-5 rounded-2xl flex flex-col h-[580px] border border-cyan-500/20 shadow-xl">
-            <div className="flex items-center justify-between pb-3 border-b border-white/10">
-              <div className="flex items-center space-x-2">
-                <Sparkles className="w-4 h-4 text-cyan-400" />
-                <h3 className="text-sm font-bold text-white">Grounded AI Operations Co-Pilot</h3>
-              </div>
-              <span className="text-[11px] font-mono text-slate-400 flex items-center space-x-1.5">
-                <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
-                <span>Guard: <strong className="text-cyan-400">AT-07 Watermarked</strong></span>
-              </span>
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        {/* Left column: connection, what gets written, notify attendees */}
+        <div className="lg:col-span-5 space-y-6">
+          <section className="panel p-5 space-y-4">
+            <div className="flex items-center justify-between gap-3">
+              <h2 className="text-sm font-semibold text-ink-100">Connection</h2>
+              <Pill tone={isLive ? "emerald" : "slate"}>{isLive ? "Connected" : "Not connected"}</Pill>
             </div>
 
-            {/* Messages Chat Area */}
-            <div className="flex-1 overflow-y-auto py-4 space-y-3 pr-1">
-              {aiMessages.map((msg, i) => (
+            <SyncDiagram className="w-full h-auto" />
+
+            <dl className="text-sm divide-y divide-white/5">
+              {healthRows.map(([k, v]) => (
+                <div key={k} className="flex items-center justify-between gap-4 py-2">
+                  <dt className="text-ink-400">{k}</dt>
+                  <dd className="text-ink-100 text-right truncate">{v}</dd>
+                </div>
+              ))}
+            </dl>
+            <p role="status" className="text-sm text-ink-300 pt-3 border-t border-white/5">{syncStatus}</p>
+          </section>
+
+          <section className="panel p-5 space-y-3">
+            <div className="flex items-center justify-between gap-3">
+              <h2 className="text-sm font-semibold text-ink-100">Notion databases</h2>
+              <button
+                onClick={handleSearchWorkspace}
+                disabled={isSearching}
+                className="text-sm text-steel-300 hover:text-steel-200 flex items-center gap-1.5 disabled:opacity-50"
+              >
+                <RefreshCw className={`w-3.5 h-3.5 ${isSearching ? "animate-spin" : ""}`} />
+                {isSearching ? "Looking…" : "Find databases"}
+              </button>
+            </div>
+
+            {pullData && (
+              <div className="space-y-2">
+                <div className="text-sm text-ok-300 flex items-center gap-1.5">
+                  <CheckCircle2 className="w-4 h-4" />
+                  Pulled {pullData.latest_notion_records?.length || 0} records
+                </div>
+                <ul className="max-h-40 overflow-y-auto divide-y divide-white/5 text-sm">
+                  {pullData.latest_notion_records?.map((rec: any, idx: number) => (
+                    <li key={idx} className="py-2 flex items-center justify-between gap-3">
+                      <div className="min-w-0">
+                        <div className="text-ink-100 truncate">{rec.title}</div>
+                        <div className="text-xs text-ink-500 font-mono truncate">{rec.id}</div>
+                      </div>
+                      <span className="text-xs text-ink-400 shrink-0">{rec.type}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+
+            {searchData && (
+              <div className="space-y-2">
+                <div className="text-sm text-ok-300 flex items-center gap-1.5">
+                  <CheckCircle2 className="w-4 h-4" />
+                  Found {searchData.total} items
+                </div>
+                <ul className="max-h-36 overflow-y-auto divide-y divide-white/5 text-sm">
+                  {searchData.results
+                    ?.filter((r: any) => r.object === "database")
+                    .map((db: any, idx: number) => {
+                      const title = db.title?.map((t: any) => t.plain_text).join("") || "Database";
+                      return (
+                        <li key={idx} className="py-2 text-ink-100 truncate">{title}</li>
+                      );
+                    })}
+                </ul>
+              </div>
+            )}
+
+            <div className="pt-2">
+              <h3 className="text-sm text-ink-400 mb-1">What the push writes</h3>
+              <table className="w-full text-sm">
+                <tbody>
+                  {[
+                    { n: 4, title: "session venues", db: "Sessions", status: "With the push" },
+                    { n: 15, title: "volunteer shifts", db: "Staff roster", status: "With the push" },
+                    { n: 6, title: "equipment moves", db: "Inventory", status: "With the push" },
+                    { n: 7, title: "lessons-learned pages", db: "Post-event notes", status: "When the event closes" },
+                  ].map((item) => (
+                    <tr key={item.title} className="border-b border-white/5 last:border-0">
+                      <td className="py-2 pr-2 text-ink-50 tabular-nums w-8">{item.n}</td>
+                      <td className="py-2 pr-2">
+                        <div className="text-ink-100">{item.title}</div>
+                        <div className="text-xs text-ink-500">{item.db}</div>
+                      </td>
+                      <td className="py-2 text-right text-ink-400">{item.status}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </section>
+
+          <section className="panel p-5 space-y-3">
+            <h2 className="text-sm font-semibold text-ink-100">Tell people about the move</h2>
+            <p className="text-sm text-ink-400">
+              Email registered attendees, staff leads and shuttle drivers that the Opening Ceremony has moved to the Open Air Theatre.
+            </p>
+            <dl className="grid grid-cols-3 gap-3 text-sm">
+              <div><dt className="text-ink-500">Attendees</dt><dd className="font-display text-lg font-semibold text-ink-50">580</dd></div>
+              <div><dt className="text-ink-500">Staff leads</dt><dd className="font-display text-lg font-semibold text-ink-50">16</dd></div>
+              <div><dt className="text-ink-500">Shuttles</dt><dd className="font-display text-lg font-semibold text-ink-50">4</dd></div>
+            </dl>
+            <GhostButton onClick={sendBroadcast} icon={<Send className="w-4 h-4" />} className="w-full">
+              Send email update
+            </GhostButton>
+            {broadcastResult && (
+              <p role="status" className="text-sm text-ok-300 flex items-start gap-1.5">
+                <CheckCircle2 className="w-4 h-4 mt-0.5 shrink-0" />
+                {broadcastResult}
+              </p>
+            )}
+          </section>
+        </div>
+
+        {/* Right column: assistant */}
+        <section className="lg:col-span-7 panel flex flex-col h-[640px]" aria-label="Assistant">
+          <div className="flex items-center justify-between gap-3 px-5 py-4 border-b border-white/10">
+            <h2 className="text-sm font-semibold text-ink-100">Assistant</h2>
+            <span className="text-xs text-ink-500">Answers are marked as AI-written and cite their sources</span>
+          </div>
+
+          <div className="flex-1 overflow-y-auto px-5 py-4 space-y-4" aria-live="polite">
+            {aiMessages.map((msg, i) => (
+              <div key={i} className={msg.role === "user" ? "flex justify-end" : ""}>
                 <div
-                  key={i}
-                  className={`p-4 rounded-2xl text-xs leading-relaxed space-y-2 ${
+                  className={`max-w-[85%] text-sm leading-relaxed space-y-2 ${
                     msg.role === "user"
-                      ? "bg-cyan-950/40 border border-cyan-500/40 text-cyan-100 ml-8 shadow-md"
-                      : "bg-slate-900/90 border border-white/10 text-slate-200 mr-4 shadow-md"
-                  }`}
+                      ? "px-4 py-3 rounded-lg bg-white/[0.06] text-ink-50"
+                      : "text-ink-200"}`}
                 >
-                  <div className="flex items-center justify-between">
-                    <span className="font-bold text-[11px] text-cyan-300 flex items-center space-x-1.5">
-                      {msg.role === "user" ? (
-                        <span>Event Commander</span>
-                      ) : (
-                        <>
-                          <Zap className="w-3 h-3 text-cyan-400" />
-                          <span>KoreX AI Supervisor</span>
-                        </>
-                      )}
-                    </span>
-                    {msg.confidence && (
-                      <span className="text-[10px] font-bold text-emerald-400">
-                        Confidence: {msg.confidence}
-                      </span>
-                    )}
-                  </div>
-
-                  <p>{msg.text}</p>
-
+                  {msg.role === "assistant" && (
+                    <div className="text-xs text-ink-500 flex items-center gap-2">
+                      <span>KoreX assistant</span>
+                      {msg.confidence && <span>confidence {msg.confidence}</span>}
+                    </div>
+                  )}
+                  <p className="whitespace-pre-line">{msg.text}</p>
                   {msg.sources && (
-                    <div className="pt-2 border-t border-white/5 flex items-center space-x-2 text-[10px] text-slate-400">
-                      <span>Sources:</span>
-                      {msg.sources.map((s, idx) => (
-                        <span key={idx} className="font-mono text-cyan-400 bg-slate-950 px-1.5 py-0.5 rounded border border-white/5">
-                          {s}
-                        </span>
+                    <div className="flex flex-wrap items-center gap-1.5 text-xs text-ink-500">
+                      <span>Sources</span>
+                      {msg.sources.map((src, idx) => (
+                        <span key={idx} className="font-mono text-ink-400 px-1.5 py-0.5 rounded border border-white/10">{src}</span>
                       ))}
                     </div>
                   )}
                 </div>
-              ))}
+              </div>
+            ))}
 
-              {isAiLoading && (
-                <div className="p-3.5 rounded-xl bg-slate-900 border border-white/10 text-xs text-slate-400 flex items-center space-x-2 animate-pulse">
-                  <Sparkles className="w-4 h-4 text-cyan-400 animate-spin" />
-                  <span>Querying CP-SAT solver and generating grounded narrative...</span>
-                </div>
-              )}
-            </div>
+            {isAiLoading && (
+              <p className="text-sm text-ink-400 flex items-center gap-2">
+                <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+                Checking the event data…
+              </p>
+            )}
+          </div>
 
-            {/* Prompt Input Form */}
-            <form onSubmit={handleAskAi} className="pt-3 border-t border-white/10 flex items-center space-x-2">
+          <form onSubmit={handleAskAi} className="px-5 py-4 border-t border-white/10 flex items-center gap-2">
+            <label className="flex-1">
+              <span className="sr-only">Ask the assistant</span>
               <input
                 type="text"
-                placeholder="Ask about venue relocations, rain risks, volunteer shift changes..."
+                placeholder="For example: can the OAT hold the prize distribution if it rains?"
                 value={aiPrompt}
                 onChange={(e) => setAiPrompt(e.target.value)}
-                className="flex-1 px-4 py-2.5 rounded-xl bg-slate-950 border border-white/10 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-cyan-500/50"
+                className="w-full h-10 px-3 rounded-md bg-ink-950 border border-white/10 text-sm text-ink-50 placeholder-ink-500 focus:outline-none focus:border-steel-300"
               />
-              <button
-                type="submit"
-                disabled={isAiLoading || !aiPrompt.trim()}
-                className="px-4 py-2.5 rounded-xl bg-gradient-to-r from-cyan-600 to-indigo-600 hover:from-cyan-500 hover:to-indigo-500 text-xs font-bold text-white shadow-lg disabled:opacity-50 flex items-center space-x-1.5"
-              >
-                <Send className="w-3.5 h-3.5" />
-                <span>Ask AI</span>
-              </button>
-            </form>
-          </div>
-        </div>
+            </label>
+            <PrimaryButton type="submit" disabled={isAiLoading || !aiPrompt.trim()} icon={<Send className="w-4 h-4" />} className="h-10">
+              Ask
+            </PrimaryButton>
+          </form>
+        </section>
       </div>
 
-      {/* Post-Event Operational Synthesis & Notion Report Section */}
-      <div className="glass-panel p-6 rounded-3xl border border-indigo-500/30 bg-gradient-to-b from-slate-900/90 to-slate-950/90 shadow-2xl space-y-6">
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-white/10">
-          <div>
-            <div className="flex items-center space-x-2">
-              <span className="text-xl">📊</span>
-              <h2 className="text-lg font-bold text-white">Event Report: KBC 2026 (KIIT Business Conclave)</h2>
-            </div>
-            <p className="text-xs text-slate-400 mt-1">
-              Synthesizes complete event operational KPIs, disruption logs, and CP-SAT outcomes directly to Notion under the event name.
+      {/* Post-event report */}
+      <section className="panel p-6 space-y-6">
+        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
+          <div className="space-y-1">
+            <h2 className="font-display text-xl font-semibold text-ink-50">Event report: KBC 2026</h2>
+            <p className="text-sm text-ink-400 max-w-[68ch]">
+              The numbers, incidents and lessons from the KIIT Business Conclave, ready to publish as a page in Notion.
             </p>
           </div>
-
-          <button
-            onClick={handlePublishReport}
-            disabled={isPublishingReport}
-            className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-indigo-600 via-purple-600 to-cyan-600 hover:from-indigo-500 hover:to-cyan-500 text-xs font-bold text-white transition-all flex items-center space-x-2 shadow-lg shadow-indigo-500/25 disabled:opacity-50"
-          >
-            <ExternalLink className={`w-4 h-4 ${isPublishingReport ? "animate-spin" : ""}`} />
-            <span>{isPublishingReport ? "Publishing to Notion..." : "Publish Report to Notion Workspace"}</span>
-          </button>
+          <GhostButton onClick={handlePublishReport} disabled={isPublishingReport} icon={<ExternalLink className="w-4 h-4" />}>
+            {isPublishingReport ? "Publishing…" : "Publish report to Notion"}
+          </GhostButton>
         </div>
 
-        {/* Live Published Status Banner */}
         {publishedReport && (
-          <div className="p-4 rounded-2xl bg-emerald-950/60 border border-emerald-500/40 flex items-center justify-between flex-wrap gap-3">
-            <div className="flex items-center space-x-3">
-              <CheckCircle2 className="w-5 h-5 text-emerald-400 shrink-0" />
+          <div role="status" className="px-4 py-3 rounded-md bg-ok-500/10 border border-ok-400/30 flex items-center justify-between flex-wrap gap-3 text-sm">
+            <div className="flex items-start gap-2.5">
+              <CheckCircle2 className="w-4 h-4 text-ok-400 shrink-0 mt-0.5" />
               <div>
-                <div className="text-xs font-bold text-emerald-200">
-                  {publishedReport.live_published ? "Successfully Published to Notion Workspace" : "Report Synthesized & Staged for Notion Sync"}
+                <div className="text-ok-200">
+                  {publishedReport.live_published ? "Published to Notion" : "Report ready, waiting to sync to Notion"}
                 </div>
-                <div className="text-[11px] text-emerald-400/80">
-                  Report Title: <span className="font-semibold text-white">{publishedReport.report_title}</span> • Target Page ID: <span className="font-mono">{publishedReport.notion_page_id}</span>
+                <div className="text-ink-300">
+                  {publishedReport.report_title} <span className="font-mono text-xs text-ink-500 ml-1">{publishedReport.notion_page_id}</span>
                 </div>
               </div>
             </div>
@@ -653,129 +507,73 @@ export const NotionAiCenterView: React.FC = () => {
               href={publishedReport.notion_page_url}
               target="_blank"
               rel="noreferrer"
-              className="px-3.5 py-1.5 rounded-lg bg-emerald-500 text-slate-950 text-xs font-bold hover:bg-emerald-400 transition-colors flex items-center space-x-1.5 shadow"
+              className="inline-flex items-center gap-1.5 h-8 px-3 rounded-md bg-ink-100 text-ink-950 hover:bg-white text-sm font-semibold transition-colors duration-100"
             >
-              <span>View in Notion</span>
+              Open in Notion
               <ExternalLink className="w-3.5 h-3.5" />
             </a>
           </div>
         )}
 
-        {/* Watermarked AI Banner */}
-        <div className="p-3.5 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-200 text-xs flex items-start space-x-2.5">
-          <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
-          <div className="space-y-0.5">
-            <span className="font-bold uppercase tracking-wider text-[10px] bg-amber-500/20 px-1.5 py-0.5 rounded border border-amber-500/40">
-              AI-GENERATED SUMMARY — HUMAN VERIFICATION REQUIRED
-            </span>
-            <p className="text-[11px] text-amber-200/90 mt-1">
-              Executive synthesis is auto-generated by the KoreX Multi-Agent Supervisor from verified ground truth telemetry, CP-SAT solver logs, and attendee check-in counts.
-            </p>
-          </div>
+        <p className="text-sm text-caution-200 flex items-start gap-2">
+          <AlertTriangle className="w-4 h-4 text-caution-400 shrink-0 mt-0.5" />
+          The summary is written by the AI from check-in counts, planner logs and incident records. Have someone check it before it goes out.
+        </p>
+
+        <dl className="grid grid-cols-2 lg:grid-cols-4 gap-px rounded-md overflow-hidden border border-white/5 bg-white/5">
+          {[
+            ["Sessions held", "47 of 48"],
+            ["Incidents resolved", "2 of 2"],
+            ["Check-ins", "480"],
+            ["Shuttle riders", "520"],
+          ].map(([k, v]) => (
+            <div key={k} className="bg-[var(--surface-1)] p-4">
+              <dt className="text-sm text-ink-400">{k}</dt>
+              <dd className="font-display text-2xl font-semibold text-ink-50 mt-1 tabular-nums">{v}</dd>
+            </div>
+          ))}
+        </dl>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+          <section className="space-y-3">
+            <h3 className="text-sm font-semibold text-ink-100">Incidents</h3>
+            <ol className="space-y-3 text-sm border-l border-white/10 pl-4">
+              {[
+                ["Main Auditorium closed by an AC leak", "Four sessions moved to the OAT and the Campus 7 auditorium, with 32 updates written to Notion."],
+                ["Thunderstorm warning at the OAT", "Evening sessions moved to the Campus 6 multipurpose hall before the storm."],
+                ["Shuttle 2 battery fault", "A standby shuttle arrived within 4 minutes and took 50 attendees to the North Gate."],
+              ].map(([t, d]) => (
+                <li key={t} className="relative">
+                  <span className="absolute -left-[21px] top-1.5 w-2 h-2 rounded-full bg-ok-400" />
+                  <div className="flex items-center gap-2">
+                    <span className="text-ink-50">{t}</span>
+                    <span className="text-xs text-ok-300">Resolved</span>
+                  </div>
+                  <p className="text-ink-400">{d}</p>
+                </li>
+              ))}
+            </ol>
+          </section>
+
+          <section className="space-y-3">
+            <h3 className="text-sm font-semibold text-ink-100">For next time</h3>
+            <ol className="space-y-3 text-sm list-decimal pl-5 marker:text-ink-500">
+              <li>
+                <div className="text-ink-50">Book an indoor backup for outdoor sessions</div>
+                <p className="text-ink-400">Hold an indoor hall for every outdoor session after 3 pm in the monsoon months.</p>
+              </li>
+              <li>
+                <div className="text-ink-50">Keep Notion writes under the limit</div>
+                <p className="text-ink-400">Stay at 3 writes a second so large batches are not refused by Notion.</p>
+              </li>
+              <li>
+                <div className="text-ink-50">Keep two AV technicians on standby</div>
+                <p className="text-ink-400">Have two spare technicians during the 15-minute changeover between keynotes.</p>
+              </li>
+            </ol>
+          </section>
         </div>
-
-        {/* Executive Scorecard Metric Cards */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-          <div className="p-4 rounded-2xl bg-slate-950/80 border border-white/5 space-y-1">
-            <div className="text-[11px] text-slate-400 font-medium">Total Sessions</div>
-            <div className="text-xl font-bold text-white flex items-baseline space-x-1.5">
-              <span>48</span>
-              <span className="text-xs text-emerald-400 font-semibold">(47 Complete)</span>
-            </div>
-            <div className="text-[10px] font-semibold text-emerald-400 uppercase">97.9% Success Rate</div>
-          </div>
-
-          <div className="p-4 rounded-2xl bg-slate-950/80 border border-white/5 space-y-1">
-            <div className="text-[11px] text-slate-400 font-medium">Disruptions Resolved</div>
-            <div className="text-xl font-bold text-cyan-400">2 / 2</div>
-            <div className="text-[10px] font-semibold text-cyan-300">0 Deadlocks • 32 Writes</div>
-          </div>
-
-          <div className="p-4 rounded-2xl bg-slate-950/80 border border-white/5 space-y-1">
-            <div className="text-[11px] text-slate-400 font-medium">Attendee Check-ins</div>
-            <div className="text-xl font-bold text-purple-400">480</div>
-            <div className="text-[10px] font-semibold text-purple-300">Verified QR Badges</div>
-          </div>
-
-          <div className="p-4 rounded-2xl bg-slate-950/80 border border-white/5 space-y-1">
-            <div className="text-[11px] text-slate-400 font-medium">Transit Throughput</div>
-            <div className="text-xl font-bold text-amber-400">520</div>
-            <div className="text-[10px] font-semibold text-amber-300">EV Shuttle Riders</div>
-          </div>
-        </div>
-
-        {/* Resolved Incidents Breakdown & Playbook */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 pt-2">
-          {/* Incidents Resolved */}
-          <div className="p-5 rounded-2xl bg-slate-950/80 border border-white/10 space-y-3">
-            <div className="flex items-center space-x-2 text-xs font-bold text-slate-300 uppercase tracking-wider">
-              <Activity className="w-3.5 h-3.5 text-cyan-400" />
-              <span>Ground-Truth Incident Timeline</span>
-            </div>
-            <div className="space-y-2.5 text-xs">
-              <div className="p-3 rounded-xl bg-slate-900 border border-white/5 space-y-1">
-                <div className="font-bold text-white flex items-center justify-between">
-                  <span>Campus 6 Main Aud Power Outage</span>
-                  <span className="text-[10px] text-emerald-400 bg-emerald-950/50 px-2 py-0.5 rounded border border-emerald-500/20">RESOLVED</span>
-                </div>
-                <p className="text-[11px] text-slate-400">
-                  CP-SAT solver re-homed 4 concurrent sessions to OAT and Campus 7 Aud with 32 atomic Notion updates.
-                </p>
-              </div>
-
-              <div className="p-3 rounded-xl bg-slate-900 border border-white/5 space-y-1">
-                <div className="font-bold text-white flex items-center justify-between">
-                  <span>OAT Thunderstorm Warning</span>
-                  <span className="text-[10px] text-emerald-400 bg-emerald-950/50 px-2 py-0.5 rounded border border-emerald-500/20">RESOLVED</span>
-                </div>
-                <p className="text-[11px] text-slate-400">
-                  Preemptive weather signal routed evening sessions to Campus 6 Multipurpose Hall.
-                </p>
-              </div>
-
-              <div className="p-3 rounded-xl bg-slate-900 border border-white/5 space-y-1">
-                <div className="font-bold text-white flex items-center justify-between">
-                  <span>EV Shuttle #2 Battery Fault</span>
-                  <span className="text-[10px] text-emerald-400 bg-emerald-950/50 px-2 py-0.5 rounded border border-emerald-500/20">RESOLVED</span>
-                </div>
-                <p className="text-[11px] text-slate-400">
-                  Standby EV bus dispatched within 4 minutes, ferrying 50 attendees to North Gate.
-                </p>
-              </div>
-            </div>
-          </div>
-
-          {/* Institutional Playbook & Recommendations */}
-          <div className="p-5 rounded-2xl bg-slate-950/80 border border-white/10 space-y-3">
-            <div className="flex items-center space-x-2 text-xs font-bold text-purple-300 uppercase tracking-wider">
-              <Sparkles className="w-3.5 h-3.5 text-purple-400" />
-              <span>AI Institutional Playbook (Notion KB)</span>
-            </div>
-            <div className="space-y-2.5 text-xs text-slate-300">
-              <div className="p-3 rounded-xl bg-purple-950/20 border border-purple-500/20 space-y-1">
-                <div className="font-bold text-purple-200">1. Secondary Stage Pre-Allocation</div>
-                <p className="text-[11px] text-slate-400">
-                  Always pre-allocate indoor backup venues for outdoor sessions scheduled after 15:00 hrs during monsoon/spring transition.
-                </p>
-              </div>
-
-              <div className="p-3 rounded-xl bg-purple-950/20 border border-purple-500/20 space-y-1">
-                <div className="font-bold text-purple-200">2. Notion Rate Limiter Governance</div>
-                <p className="text-[11px] text-slate-400">
-                  Maintain token-bucket rate limiter at 3.0 req/sec to prevent 429 rate limit exceptions across 30+ write batches.
-                </p>
-              </div>
-
-              <div className="p-3 rounded-xl bg-purple-950/20 border border-purple-500/20 space-y-1">
-                <div className="font-bold text-purple-200">3. AV Technician Standby Protocol</div>
-                <p className="text-[11px] text-slate-400">
-                  Pre-provision 2 standby AV technicians during 15-minute keynote transition windows.
-                </p>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
+      </section>
     </div>
   );
 };

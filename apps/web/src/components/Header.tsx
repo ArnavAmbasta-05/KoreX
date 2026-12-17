@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Shield, RefreshCw, ChevronDown, Bell, Check, LogOut, Sparkles } from "lucide-react";
-import { NavSection } from "./Sidebar";
+import { RefreshCw, ChevronDown, Bell, Check, LogOut, Info } from "lucide-react";
+import { NavSection, NAV_META } from "./Sidebar";
 import { ROLES, getRole } from "../lib/roles";
 
 interface HeaderProps {
@@ -18,17 +18,6 @@ interface HeaderProps {
   isSimulating: boolean;
 }
 
-const SECTION_TITLES: Record<NavSection, string> = {
-  overview: "Command Overview",
-  venues: "Venues & Auditoriums",
-  schedule: "Master Schedule",
-  dependencies: "Dependency Graph",
-  simulation: "Simulation Studio",
-  map: "Campus Digital Twin",
-  volunteers: "Volunteers & Shifts",
-  "notion-ai": "Notion & AI Center",
-  participant: "Participant Portal & Attendance",
-};
 
 function useClock() {
   const [now, setNow] = useState(() => new Date());
@@ -71,67 +60,52 @@ export const Header: React.FC<HeaderProps> = ({
   }, []);
 
   const notifications = [
-    { t: "Main Auditorium flagged unavailable", s: "Estate Office · 08:00", tone: "#fb7185" },
-    { t: "4 sessions re-homed to OAT & C7", s: "Venue solver · 08:01", tone: "#34d399" },
-    { t: "Arjun Sharma activated for Keynote AV", s: "Volunteer solver · 08:02", tone: "#22d3ee" },
+    { t: "Main Auditorium marked unavailable", s: "Estate Office, 08:00", tone: "#d8524a" },
+    { t: "4 sessions moved to the Open Air Theatre and Campus 7", s: "Venue planner, 08:01", tone: "#64b088" },
+    { t: "Arjun Sharma called in for keynote AV", s: "Volunteer planner, 08:02", tone: "#98a1a9" },
   ];
+
+  const menuClass =
+    "absolute right-0 top-[calc(100%+6px)] bg-ink-900 border border-white/10 rounded-lg shadow-pop p-1.5 z-50 flex flex-col origin-top-right";
 
   return (
     <header
       ref={rootRef}
-      className="relative z-30 h-[72px] shrink-0 pl-2 pr-4 md:pr-6 flex items-center justify-between gap-3"
+      className="relative z-30 h-14 shrink-0 px-5 md:px-8 flex items-center justify-between gap-4 border-b border-white/[0.07] bg-ink-950"
     >
-      {/* Brand lockup — Large direct logo image from assets */}
       <div className="flex items-center gap-4 min-w-0">
-        <img
-          src="/logo.png"
-          alt="KoreX EventOps"
-          className="h-10 md:h-11 w-auto object-contain shrink-0 drop-shadow-[0_0_16px_rgba(34,211,238,0.25)]"
-        />
-
-        {/* breadcrumb */}
-        <div className="hidden md:flex items-center gap-2 pl-4 border-l border-white/10">
-          <AnimatePresence mode="wait">
-            <motion.span
-              key={activeSection}
-              initial={{ opacity: 0, y: 6 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -6 }}
-              transition={{ duration: 0.25 }}
-              className="font-display text-base font-bold text-white/95 tracking-tight truncate"
-            >
-              {SECTION_TITLES[activeSection]}
-            </motion.span>
-          </AnimatePresence>
-        </div>
+        <h2 className="font-display text-lg font-semibold text-ink-50 truncate">{NAV_META[activeSection].label}</h2>
+        <span className="hidden lg:inline-flex items-center gap-2 h-7 pl-2 pr-2.5 rounded bg-alarm-500/12 border border-alarm-500/30 text-xs text-alarm-200">
+          <span className="live-dot alarm-blink bg-alarm-400" />
+          1 active incident
+        </span>
       </div>
 
-
-      {/* Controls */}
-      <div className="flex items-center gap-2 shrink-0">
-        <div className="hidden xl:flex items-center gap-2 px-3 py-1.5 rounded-xl glass-soft text-xs">
-          <span className="w-2 h-2 rounded-full bg-emerald-400 radar-dot text-emerald-400" />
-          <span className="text-emerald-300 font-semibold tracking-wide">LIVE</span>
-          <span className="text-slate-600">·</span>
-          <span className="font-mono text-slate-300 text-[11px] tabular-nums">{clock} IST</span>
+      <div className="flex items-center gap-1.5 shrink-0">
+        <div className="hidden xl:flex items-center gap-2 pr-3 mr-1.5 border-r border-white/[0.07] text-xs text-ink-400">
+          <span className="live-dot bg-ok-400" />
+          <span>Live</span>
+          <span className="font-display text-sm font-medium text-ink-200 tabular-nums">{clock}</span>
+          <span>IST</span>
         </div>
 
         <button
           onClick={onOpenFeatures}
-          title="View product features"
-          className="hidden sm:flex items-center gap-1.5 px-3 py-2 rounded-xl glass-soft text-xs font-semibold text-slate-300 hover:text-white hover:border-cyan-400/40 transition-all"
+          title="About KoreX"
+          className="hidden sm:flex items-center gap-1.5 h-8 px-2.5 rounded-md text-sm text-ink-300 hover:text-ink-50 hover:bg-white/[0.05] transition-colors"
         >
-          <Sparkles className="w-3.5 h-3.5 text-cyan-300" />
-          <span>Features</span>
+          <Info className="w-4 h-4" />
+          <span>About</span>
         </button>
 
         <button
           onClick={onRefresh}
           disabled={isSimulating}
-          title="Re-run solvers & telemetry"
-          className="p-2.5 rounded-xl glass-soft text-slate-400 hover:text-white hover:border-cyan-400/40 transition-all"
+          title="Re-run the planners"
+          aria-label="Re-run the planners"
+          className="w-8 h-8 rounded-md flex items-center justify-center text-ink-400 hover:text-ink-50 hover:bg-white/[0.05] disabled:opacity-60 transition-colors"
         >
-          <RefreshCw className={`w-4 h-4 ${isSimulating ? "animate-spin text-cyan-300" : ""}`} />
+          <RefreshCw className={`w-4 h-4 ${isSimulating ? "animate-spin" : ""}`} />
         </button>
 
         {/* Notifications */}
@@ -141,81 +115,72 @@ export const Header: React.FC<HeaderProps> = ({
               setNotifOpen((v) => !v);
               setRoleOpen(false);
             }}
-            className="relative p-2.5 rounded-xl glass-soft text-slate-400 hover:text-white hover:border-cyan-400/40 transition-all"
+            aria-label="Incident log"
+            aria-expanded={notifOpen}
+            className="relative w-8 h-8 rounded-md flex items-center justify-center text-ink-400 hover:text-ink-50 hover:bg-white/[0.05] transition-colors"
           >
             <Bell className="w-4 h-4" />
-            <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-rose-400 ring-2 ring-[#06090f]" />
+            <span className="absolute top-1.5 right-1.5 w-1.5 h-1.5 rounded-full bg-alarm-400" />
           </button>
           <AnimatePresence>
             {notifOpen && (
               <motion.div
-                initial={{ opacity: 0, y: -6, scale: 0.96 }}
-                animate={{ opacity: 1, y: 0, scale: 1 }}
-                exit={{ opacity: 0, y: -6, scale: 0.96 }}
-                transition={{ duration: 0.15, ease: "easeOut" }}
-                className="absolute right-0 top-[calc(100%+8px)] w-80 max-w-[calc(100vw-1.5rem)] glass-panel rounded-2xl p-2 z-50 shadow-2xl border border-white/10 flex flex-col origin-top-right"
+                initial={{ opacity: 0, y: -4 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -4 }}
+                transition={{ duration: 0.12, ease: [0.2, 0.8, 0.2, 1] }}
+                className={`${menuClass} w-80 max-w-[calc(100vw-1.5rem)]`}
                 style={{ maxHeight: "min(340px, calc(100vh - 100px))" }}
               >
-                <div className="sticky top-0 bg-[#070b14]/95 backdrop-blur-md px-3 py-2 flex items-center justify-between rounded-xl z-10 border-b border-white/5 mb-1 shrink-0">
-                  <span className="kicker text-[10px]">Incident Feed</span>
-                  <span className="text-[10px] text-emerald-400 font-bold font-mono">● LIVE</span>
-                </div>
-                <div className="overflow-y-auto pr-1 space-y-1 overscroll-contain flex-1">
+                <div className="px-2.5 pt-1.5 pb-2 text-xs font-medium text-ink-400">Incident log</div>
+                <ol className="overflow-y-auto overscroll-contain flex-1">
                   {notifications.map((n, i) => (
-                    <div key={i} className="flex items-start gap-2.5 px-3 py-2 rounded-xl hover:bg-white/[0.04] transition-colors">
-                      <span className="mt-1 w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: n.tone }} />
+                    <li key={i} className="flex items-start gap-2.5 px-2.5 py-2 rounded-md">
+                      <span className="mt-[7px] w-1.5 h-1.5 rounded-full shrink-0" style={{ backgroundColor: n.tone }} />
                       <div className="min-w-0">
-                        <div className="text-xs font-semibold text-slate-100 leading-tight">{n.t}</div>
-                        <div className="text-[10px] text-slate-500 mt-0.5">{n.s}</div>
+                        <div className="text-sm text-ink-100 leading-snug">{n.t}</div>
+                        <div className="text-xs text-ink-500 mt-0.5">{n.s}</div>
                       </div>
-                    </div>
+                    </li>
                   ))}
-                </div>
+                </ol>
               </motion.div>
             )}
           </AnimatePresence>
         </div>
 
         {/* Role switcher */}
-        <div className="relative">
+        <div className="relative pl-1.5">
           <button
             onClick={() => {
               setRoleOpen((v) => !v);
               setNotifOpen(false);
             }}
-            className="flex items-center gap-2.5 pl-2 pr-2.5 py-1.5 rounded-xl glass-soft hover:border-white/20 transition-all"
+            aria-expanded={roleOpen}
+            className="flex items-center gap-2 h-9 pl-1.5 pr-2 rounded-md hover:bg-white/[0.05] transition-colors"
           >
             <span
-              className="w-7 h-7 rounded-lg flex items-center justify-center text-[11px] font-bold text-white shrink-0"
-              style={{ backgroundImage: `linear-gradient(135deg, ${role.accent[0]}, ${role.accent[1]})` }}
+              className="w-6 h-6 rounded flex items-center justify-center text-2xs font-semibold text-ink-950 shrink-0"
+              style={{ backgroundColor: role.accent[0] }}
             >
               {role.tag.slice(0, 2)}
             </span>
-            <div className="text-left hidden md:block max-w-[140px]">
-              <div className="text-xs font-bold text-white leading-tight truncate">{role.name}</div>
-              <div className="text-[9px] text-slate-500 uppercase tracking-wider">{role.clearance}</div>
-            </div>
-            <ChevronDown className={`w-3.5 h-3.5 text-slate-400 transition-transform ${roleOpen ? "rotate-180" : ""}`} />
+            <span className="text-sm font-medium text-ink-100 hidden md:block max-w-[160px] truncate">{role.name}</span>
+            <ChevronDown className={`w-3.5 h-3.5 text-ink-500 transition-transform duration-100 ${roleOpen ? "rotate-180" : ""}`} />
           </button>
 
           <AnimatePresence>
             {roleOpen && (
               <motion.div
-                initial={{ opacity: 0, y: -6, scale: 0.96 }}
-                animate={{ opacity: 1, y: 0, scale: 1 }}
-                exit={{ opacity: 0, y: -6, scale: 0.96 }}
-                transition={{ duration: 0.15, ease: "easeOut" }}
-                className="absolute right-0 top-[calc(100%+8px)] w-72 max-w-[calc(100vw-1.5rem)] glass-panel rounded-2xl p-2 z-50 shadow-2xl border border-white/10 flex flex-col origin-top-right"
-                style={{ maxHeight: "min(340px, calc(100vh - 100px))" }}
+                initial={{ opacity: 0, y: -4 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -4 }}
+                transition={{ duration: 0.12, ease: [0.2, 0.8, 0.2, 1] }}
+                className={`${menuClass} w-72 max-w-[calc(100vw-1.5rem)]`}
+                style={{ maxHeight: "min(380px, calc(100vh - 100px))" }}
               >
-                <div className="sticky top-0 bg-[#070b14]/95 backdrop-blur-md px-3 py-2 flex items-center justify-between rounded-xl z-10 border-b border-white/5 mb-1 shrink-0">
-                  <div className="flex items-center gap-2">
-                    <Shield className="w-3.5 h-3.5 text-cyan-300" />
-                    <span className="kicker text-[10px]">Switch Persona · re-login</span>
-                  </div>
-                  <span className="text-[10px] text-slate-400 font-mono">{ROLES.length} Roles</span>
-                </div>
-                <div className="overflow-y-auto pr-1 space-y-1 overscroll-contain flex-1">
+                <div className="px-2.5 pt-1.5 pb-2 text-xs font-medium text-ink-400">Switch role (you will sign in again)</div>
+                <div className="overflow-y-auto overscroll-contain flex-1">
                   {ROLES.map((r) => {
                     const active = r.id === currentRole;
                     return (
@@ -225,38 +190,38 @@ export const Header: React.FC<HeaderProps> = ({
                           setRoleOpen(false);
                           onSwitchPersona(r.id);
                         }}
-                        title="Sign in as this persona"
-                        className={`w-full flex items-center gap-2.5 px-2.5 py-1.5 rounded-xl text-left transition-colors ${
-                          active ? "bg-white/[0.08] border border-cyan-500/30" : "hover:bg-white/[0.04]"
+                        title="Sign in with this role"
+                        className={`w-full flex items-center gap-2.5 px-2.5 py-1.5 rounded-md text-left transition-colors ${
+                          active ? "bg-white/[0.06]" : "hover:bg-white/[0.04]"
                         }`}
                       >
                         <span
-                          className="w-6 h-6 rounded-lg flex items-center justify-center text-[10px] font-bold text-white shrink-0"
-                          style={{ backgroundImage: `linear-gradient(135deg, ${r.accent[0]}, ${r.accent[1]})` }}
+                          className="w-5 h-5 rounded flex items-center justify-center text-2xs font-semibold text-ink-950 shrink-0"
+                          style={{ backgroundColor: r.accent[0] }}
                         >
                           {r.tag.slice(0, 2)}
                         </span>
                         <div className="min-w-0 flex-1">
-                          <div className="text-xs font-semibold text-slate-100 truncate">{r.name}</div>
-                          <div className="text-[9px] text-slate-500 truncate">
-                            {r.sections.length} modules · {r.clearance}
+                          <div className="text-sm text-ink-100 truncate">{r.name}</div>
+                          <div className="text-xs text-ink-500 truncate">
+                            {r.sections.length} modules, {r.clearance} access
                           </div>
                         </div>
-                        {active && <Check className="w-3.5 h-3.5 text-cyan-300 shrink-0" />}
+                        {active && <Check className="w-4 h-4 text-ink-300 shrink-0" />}
                       </button>
                     );
                   })}
                 </div>
-                <div className="shrink-0 pt-1.5 mt-1 border-t border-white/5">
+                <div className="shrink-0 pt-1.5 mt-1.5 border-t border-white/[0.07]">
                   <button
                     onClick={() => {
                       setRoleOpen(false);
                       onLogout();
                     }}
-                    className="w-full flex items-center gap-2 px-2.5 py-2 rounded-xl text-left text-rose-300 hover:bg-rose-500/10 transition-colors"
+                    className="w-full flex items-center gap-2 px-2.5 py-2 rounded-md text-left text-sm text-ink-300 hover:text-ink-50 hover:bg-white/[0.04] transition-colors"
                   >
-                    <LogOut className="w-3.5 h-3.5 shrink-0" />
-                    <span className="text-xs font-semibold">Sign out</span>
+                    <LogOut className="w-4 h-4 shrink-0" />
+                    Sign out
                   </button>
                 </div>
               </motion.div>
