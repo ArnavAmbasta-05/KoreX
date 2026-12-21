@@ -52,9 +52,11 @@ export const ScheduleView: React.FC = () => {
       })
       .then((data: ScheduledEvent[]) => {
         setEvents(data);
-        if (!selectedEvent && data.length > 0) {
-          setSelectedEvent(data[0]);
-        }
+        setSelectedEvent((prev) => {
+          if (data.length === 0) return null;
+          if (!prev) return data[0];
+          return data.find((ev) => ev.id === prev.id) ?? data[0];
+        });
         setLoadError(null);
       })
       .catch((err) => {
