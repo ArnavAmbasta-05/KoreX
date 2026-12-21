@@ -164,6 +164,10 @@ export const ParticipantPortalView: React.FC = () => {
         setFormPhone("");
         setFormNotes("");
         fetchRecords();
+      } else {
+        const err = await resp.json().catch(() => ({}));
+        setSubmitSuccess(null);
+        console.error("Check-in failed:", err.message || `HTTP ${resp.status}`);
       }
     } catch (err) {
       setSubmitSuccess("Attendance marked locally (Offline / Network Fallback)");
@@ -188,25 +192,50 @@ export const ParticipantPortalView: React.FC = () => {
     setFormNotes("Scanned via Mobile QR Camera");
   };
 
-  const handleExportExcel = () => {
-    // 1. First trigger the backend streaming response
-    try {
-      window.location.href = getApiUrl("/api/v1/attendance/export-excel");
-    } catch {
-      // 2. Client-side RFC 4180 CSV export with UTF-8 BOM fallback
-      let csvContent = "\ufeff";
-      csvContent += "Record ID,Attendance Time (IST),Full Name,Roll No / Reg ID,Email Address,Phone Number,Institution / University,Session Name,Venue / Gate,Attendance Status,QR Token Hash,Notes\r\n";
-      records.forEach((r) => {
-        csvContent += `"${r.record_id}","${r.check_in_time_ist || r.check_in_time}","${r.full_name}","${r.roll_no}","${r.email}","${r.phone}","${r.institution}","${r.session_name}","${r.venue_name}","${r.status}","${r.qr_token}","${r.notes}"\r\n`;
-      });
-      const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+  const handleExportExcel = async () => {
+    const filename = `KBC2026_Attendance_Roster_${new Date().toISOString().slice(0, 10)}.csv`;
+    const downloadBlob = (blob: Blob) => {
       const url = URL.createObjectURL(blob);
       const link = document.createElement("a");
       link.setAttribute("href", url);
-      link.setAttribute("download", `KBC2026_Attendance_Roster_${new Date().toISOString().slice(0, 10)}.csv`);
+      link.setAttribute("download", filename);
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+    };
+
+    try {
+      const resp = await fetch(getApiUrl("/api/v1/attendance/export-excel"), {
+        headers: { Authorization: "Bearer dev-token" },
+      });
+      if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+      downloadBlob(await resp.blob());
+    } catch {
+      // Client-side RFC 4180 CSV export with UTF-8 BOM fallback
+      const esc = (v: string | undefined) => `"${String(v ?? "").replace(/"/g, '""')}"`;
+      let csvContent = "\ufeff";
+      csvContent += "Record ID,Attendance Time (IST),Full Name,Roll No / Reg ID,Email Address,Phone Number,Institution / University,Session Name,Venue / Gate,Attendance Status,QR Token Hash,Notes\r\n";
+      records.forEach((r) => {
+        csvContent +=
+          [
+            r.record_id,
+            r.check_in_time_ist || r.check_in_time,
+            r.full_name,
+            r.roll_no,
+            r.email,
+            r.phone,
+            r.institution,
+            r.session_name,
+            r.venue_name,
+            r.status,
+            r.qr_token,
+            r.notes,
+          ]
+            .map(esc)
+            .join(",") + "\r\n";
+      });
+      downloadBlob(new Blob([csvContent], { type: "text/csv;charset=utf-8;" }));
     }
   };
 
