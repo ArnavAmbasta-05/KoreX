@@ -192,10 +192,11 @@ if WEB_DIST.exists():
     async def serve_spa(full_path: str):  # type: ignore[no-untyped-def]
         if full_path.startswith("api/") or full_path.startswith("metrics"):
             raise HTTPException(status_code=404, detail="API route not found")
-        file_path = WEB_DIST / full_path
-        if file_path.is_file():
+        web_dist_resolved = WEB_DIST.resolve()
+        file_path = (web_dist_resolved / full_path).resolve()
+        if file_path.is_relative_to(web_dist_resolved) and file_path.is_file():
             return FileResponse(file_path)
-        return FileResponse(WEB_DIST / "index.html")
+        return FileResponse(web_dist_resolved / "index.html")
 else:
 
     @app.get("/")
