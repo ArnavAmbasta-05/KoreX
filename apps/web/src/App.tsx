@@ -220,7 +220,7 @@ export function MainSaaSApp() {
 
   return (
     <div
-      className="relative flex h-screen w-screen overflow-hidden bg-ink-950 text-ink-200 font-sans"
+      className="relative flex h-[100dvh] w-full overflow-hidden bg-ink-950 text-ink-200 font-sans"
       style={
         {
           "--role-accent": role.accent[0],
