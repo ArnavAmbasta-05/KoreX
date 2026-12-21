@@ -44,7 +44,6 @@ export const DependencyGraphView: React.FC = () => {
   const [viewMode, setViewMode] = useState<"diagram" | "grid">("diagram");
   const [zoom, setZoom] = useState<number>(1);
   const [isPulseActive, setIsPulseActive] = useState<boolean>(false);
-  const [radarSpeed, setRadarSpeed] = useState<"normal" | "fast" | "pause">("normal");
   const [loadError, setLoadError] = useState<string | null>(null);
 
   const containerRef = useRef<HTMLDivElement>(null);
@@ -213,6 +212,9 @@ export const DependencyGraphView: React.FC = () => {
     if (!selectedNode) return graphNodes[0] || null;
     return graphNodes.find((n) => n.id === selectedNode.id) || null;
   }, [graphNodes, selectedNode]);
+
+  const matchingIds = useMemo(() => new Set(filteredNodes.map((n) => n.id)), [filteredNodes]);
+  const isFiltered = filter !== "all" || searchQuery.trim() !== "";
 
   return (
     <div className="space-y-6">
@@ -427,13 +429,14 @@ export const DependencyGraphView: React.FC = () => {
 
                 {/* Graph Edges / Laser Connector Links */}
                 {edges.map((edge, i) => {
+                  const targetMatches = !isFiltered || matchingIds.has(edge.target.id);
                   const isHighlighted =
                     selectedNode?.id === edge.target.id ||
                     hoveredNode?.id === edge.target.id ||
                     selectedNode?.id === "ven_main_aud";
 
                   return (
-                    <g key={`edge-${i}`}>
+                    <g key={`edge-${i}`} opacity={targetMatches ? 1 : 0.12}>
                       <line
                         x1={edge.source.x}
                         y1={edge.source.y}
@@ -464,6 +467,7 @@ export const DependencyGraphView: React.FC = () => {
                   const isSelected = selectedNode?.id === node.id;
                   const isHovered = hoveredNode?.id === node.id;
                   const isRoot = node.ring === 0;
+                  const nodeMatches = !isFiltered || isRoot || matchingIds.has(node.id);
 
                   return (
                     <g
@@ -471,7 +475,8 @@ export const DependencyGraphView: React.FC = () => {
                       onClick={() => setSelectedNode(node)}
                       onMouseEnter={() => setHoveredNode(node)}
                       onMouseLeave={() => setHoveredNode(null)}
-                      className="cursor-pointer"
+                      opacity={nodeMatches ? 1 : 0.18}
+                      className="cursor-pointer transition-opacity duration-150"
                     >
                       {/* Target HUD Reticle on Selected Node */}
                       {isSelected && (
