@@ -55,8 +55,8 @@ export const LoginView: React.FC<LoginViewProps> = ({ preselectRole, onLogin, on
     "w-full h-10 pl-9 pr-3 rounded-md bg-ink-950 border border-white/10 text-sm text-ink-50 placeholder:text-ink-500 focus:outline-none focus:border-steel-400";
 
   return (
-    <div className="min-h-screen w-screen overflow-y-auto bg-ink-950 text-ink-200 font-sans">
-      <div className="max-w-[1200px] mx-auto px-5 md:px-10 py-6 md:py-8 min-h-screen flex flex-col">
+    <div className="min-h-[100dvh] w-full bg-ink-950 text-ink-200 font-sans">
+      <div className="max-w-[1200px] mx-auto px-5 md:px-10 py-6 md:py-8 min-h-[100dvh] flex flex-col">
         <header className="flex items-center justify-between">
           <img src="/logo.png" alt="KoreX" className="h-8 w-auto object-contain" />
           {onViewFeatures && (
