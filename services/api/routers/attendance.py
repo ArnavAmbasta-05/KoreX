@@ -133,7 +133,8 @@ async def get_session_occupancy(
 # ---------------------------------------------------------------------------
 import csv
 import io
-from datetime import UTC, datetime
+import re
+from datetime import UTC, datetime, timedelta, timezone
 
 from fastapi.responses import StreamingResponse
 
@@ -219,6 +220,21 @@ _participant_roster: dict[str, ParticipantRegistrationRecord] = {
 }
 
 
+_IST = timezone(timedelta(hours=5, minutes=30))
+_PHONE_RE = re.compile(r"^\+[\d\s\-()]+$")
+
+
+def _csv_safe(value: str, *, allow_phone: bool = False) -> str:
+    """Neutralize spreadsheet formula injection while preserving plain phone numbers."""
+    if not value:
+        return value
+    if allow_phone and _PHONE_RE.match(value):
+        return value
+    if value[0] in ("=", "+", "-", "@", "\t", "\r"):
+        return f"'{value}"
+    return value
+
+
 @router.post(
     "/check-in",
     response_model=ResponseEnvelope[ParticipantRegistrationRecord],
@@ -229,7 +245,7 @@ async def submit_participant_checkin(
 ) -> ResponseEnvelope[ParticipantRegistrationRecord]:
     """Records participant check-in, marks attendance timestamp, and increments live venue occupancy."""
     now_utc = datetime.now(UTC)
-    ist_str = now_utc.strftime("%d-%m-%Y %H:%M:%S IST")
+    ist_str = now_utc.astimezone(_IST).strftime("%d-%m-%Y %H:%M:%S IST")
 
     rec_id = f"rec_{uuid.uuid4().hex[:8]}"
     record = ParticipantRegistrationRecord(
@@ -300,9 +316,6 @@ async def export_attendance_excel(
     records.sort(key=lambda r: r.check_in_time, reverse=True)
 
     output = io.StringIO()
-    # Write UTF-8 BOM so Excel opens it with perfect character encoding
-    output.write("\ufeff")
-
     writer = csv.writer(output, lineterminator="\r\n")
     # Column Headers
     writer.writerow(
@@ -325,18 +338,18 @@ async def export_attendance_excel(
     for r in records:
         writer.writerow(
             [
-                r.record_id,
-                r.check_in_time_ist or r.check_in_time,
-                r.full_name,
-                r.roll_no,
-                r.email,
-                r.phone,
-                r.institution,
-                r.session_name,
-                r.venue_name,
-                r.status,
-                r.qr_token,
-                r.notes,
+                _csv_safe(r.record_id),
+                _csv_safe(r.check_in_time_ist or r.check_in_time),
+                _csv_safe(r.full_name),
+                _csv_safe(r.roll_no),
+                _csv_safe(r.email),
+                _csv_safe(r.phone, allow_phone=True),
+                _csv_safe(r.institution),
+                _csv_safe(r.session_name),
+                _csv_safe(r.venue_name),
+                _csv_safe(r.status),
+                _csv_safe(r.qr_token),
+                _csv_safe(r.notes),
             ]
         )
 
